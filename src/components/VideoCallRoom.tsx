@@ -36,15 +36,59 @@ type Props = {
   userEmail: string | null;
 };
 
+// STUN basta quando le due reti si vedono; dietro NAT simmetrici (reti mobili,
+// aziendali) serve il relay TURN: si configura dalle variabili d'ambiente.
+const TURN_URL = process.env.NEXT_PUBLIC_TURN_URL;
+
 const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    ...(TURN_URL
+      ? [
+          {
+            urls: TURN_URL,
+            username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+            credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+          },
+        ]
+      : []),
   ],
 };
 
+/** Copia negli appunti con fallback per i contesti non sicuri (http). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   const myName0 = userEmail ? userEmail.split('@')[0] : 'Utente';
+  /**
+   * Identità di rete di questa scheda/dispositivo. Non è `userId`: due schede
+   * dello stesso account condividono la sessione Supabase, quindi con la chiave
+   * `userId` la presence collide e le due schede si scartano a vicenda (nessun
+   * peer, nessun audio/video). Un id per scheda fa funzionare anche quel caso.
+   */
+  const [selfId] = useState(() => `${userId.slice(0, 8)}-${Math.random().toString(36).slice(2, 8)}`);
   const [displayName, setDisplayName] = useState(myName0);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [mediaReady, setMediaReady] = useState(false);
@@ -63,6 +107,9 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copyNotice, setCopyNotice] = useState('');
+  const [manualLink, setManualLink] = useState('');
+  const copyTimerRef = useRef<number | null>(null);
   const [status, setStatus] = useState('Connessione…');
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,7 +144,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
       setPeers(Array.from(peersRef.current.values()));
     }
     const v = remoteVideoRefs.current.get(peerId);
-    if (v) v.srcObject = stream;
+    if (v) { v.srcObject = stream; void v.play().catch(() => {}); }
   }, []);
 
   const createPeerConnection = useCallback((peerId: string, peerName: string) => {
@@ -106,15 +153,24 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
     peersRef.current.set(peerId, peer);
 
     pc.onicecandidate = (e) => {
-      if (e.candidate) sendSignal({ type: 'ice', from: userId, to: peerId, candidate: e.candidate });
+      if (e.candidate) sendSignal({ type: 'ice', from: selfId, to: peerId, candidate: e.candidate });
     };
     pc.ontrack = (e) => {
       const stream = e.streams[0] || new MediaStream([e.track]);
       handleRemoteStream(peerId, stream);
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-        // keep but mark
+      // Un candidato andato storto non deve chiudere la chiamata: solo il lato
+      // con id più alto rifà l'offerta con un ICE restart, così non si incrociano.
+      if (pc.connectionState === 'failed' && selfId > peerId) {
+        void (async () => {
+          try {
+            pc.restartIce();
+            const offer = await pc.createOffer({ iceRestart: true });
+            await pc.setLocalDescription(offer);
+            sendSignal({ type: 'offer', from: selfId, to: peerId, sdp: offer, name: nameRef.current });
+          } catch {}
+        })();
       }
     };
 
@@ -124,10 +180,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
     }
 
     return pc;
-  }, [userId, handleRemoteStream, sendSignal]);
+  }, [selfId, handleRemoteStream, sendSignal]);
 
   const handleSignal = useCallback(async (payload: SignalPayload) => {
-    if (payload.to !== userId) return;
+    if (payload.to !== selfId) return;
     const from = payload.from;
     const peerName = payload.name || 'Utente';
 
@@ -147,7 +203,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
       }
       const answer = await peer.pc.createAnswer();
       await peer.pc.setLocalDescription(answer);
-      sendSignal({ type: 'answer', from: userId, to: from, sdp: answer, name: nameRef.current });
+      sendSignal({ type: 'answer', from: selfId, to: from, sdp: answer, name: nameRef.current });
     } else if (payload.type === 'answer') {
       const peer = peersRef.current.get(from);
       if (peer) {
@@ -158,18 +214,19 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
         if (payload.name) { peer.name = payload.name; peersRef.current.set(from, peer); setPeers(Array.from(peersRef.current.values())); }
       }
     } else if (payload.type === 'ice') {
+      if (!payload.candidate) return;
       const peer = peersRef.current.get(from);
-      if (peer && payload.candidate) {
-        if (peer.pc.remoteDescription) {
-          try { await peer.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch {}
-        } else {
-          const q = iceQueuesRef.current.get(from) || [];
-          q.push(payload.candidate);
-          iceQueuesRef.current.set(from, q);
-        }
+      // I candidati possono arrivare prima dell'offerta: si mettono in coda,
+      // altrimenti alcuni collegamenti non partono mai (audio/video assenti).
+      if (peer && peer.pc.remoteDescription) {
+        try { await peer.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch {}
+      } else {
+        const q = iceQueuesRef.current.get(from) || [];
+        q.push(payload.candidate);
+        iceQueuesRef.current.set(from, q);
       }
     }
-  }, [userId, createPeerConnection, sendSignal]);
+  }, [selfId, createPeerConnection, sendSignal]);
 
   // init local media
   useEffect(() => {
@@ -200,7 +257,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   // setup channel
   useEffect(() => {
     if (!mediaReady || !localStreamRef.current) return;
-    const channel = supabase.channel(`call:${roomId}`, { config: { presence: { key: userId } } });
+    const channel = supabase.channel(`call:${roomId}`, { config: { presence: { key: selfId } } });
     channelRef.current = channel;
 
     channel.on('presence', { event: 'sync' }, () => {
@@ -217,17 +274,17 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
       }
       // for each present peer
       for (const pid of presentIds) {
-        if (pid === userId) continue;
+        if (pid === selfId) continue;
         const info = state[pid]?.[0];
         const pname = info?.name || 'Utente';
         if (!peersRef.current.has(pid)) {
           // I am the higher id -> I offer
-          if (userId > pid) {
+          if (selfId > pid) {
             const pc = createPeerConnection(pid, pname);
             (async () => {
               const offer = await pc.createOffer();
               await pc.setLocalDescription(offer);
-              sendSignal({ type: 'offer', from: userId, to: pid, sdp: offer, name: nameRef.current });
+              sendSignal({ type: 'offer', from: selfId, to: pid, sdp: offer, name: nameRef.current });
             })();
           }
           // else wait for their offer
@@ -246,13 +303,13 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
     });
 
     channel.on('broadcast', { event: 'chat' }, ({ payload }) => {
-      if (payload.from === userId) return;
+      if (payload.from === selfId) return;
       setMessages((prev) => [...prev, payload as ChatMsg]);
     });
 
     channel.subscribe(async (s) => {
       if (s === 'SUBSCRIBED') {
-        await channel.track({ id: userId, name: nameRef.current });
+        await channel.track({ id: selfId, name: nameRef.current });
         setStatus('In chiamata');
       }
     });
@@ -261,7 +318,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
       channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [mediaReady, roomId, userId, createPeerConnection, handleSignal, sendSignal]);
+  }, [mediaReady, roomId, selfId, createPeerConnection, handleSignal, sendSignal]);
 
   // local video element
   useEffect(() => {
@@ -272,7 +329,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   useEffect(() => {
     peers.forEach((p) => {
       const v = remoteVideoRefs.current.get(p.id);
-      if (v && p.stream) v.srcObject = p.stream;
+      if (v && p.stream) {
+        v.srcObject = p.stream;
+        void v.play().catch(() => {});
+      }
     });
   }, [peers]);
 
@@ -370,7 +430,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   // chat send
   const sendChat = () => {
     if (!chatInput.trim()) return;
-    const msg: ChatMsg = { id: crypto.randomUUID(), from: userId, name: displayName, text: chatInput.trim(), ts: Date.now() };
+    const msg: ChatMsg = { id: crypto.randomUUID(), from: selfId, name: displayName, text: chatInput.trim(), ts: Date.now() };
     setMessages((prev) => [...prev, msg]);
     channelRef.current?.send({ type: 'broadcast', event: 'chat', payload: msg });
     setChatInput('');
@@ -379,8 +439,20 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
   // invite
   const invite = async () => {
     const url = `${window.location.origin}/videochiamate?room=${roomId}`;
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { prompt('Copia il link:', url); }
+    const ok = await copyText(url);
+    setCopied(ok);
+    setManualLink(ok ? '' : url);
+    setCopyNotice(ok ? 'Link copiato negli appunti' : 'Copia automatica non riuscita: copia il link dalla finestra');
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyNotice('');
+      setCopied(false);
+    }, 2600);
   };
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+  }, []);
 
   // recording helpers
   const startRecording = () => {
@@ -533,7 +605,14 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
             {peerList.map((p) => (
               <div key={p.id} className="relative overflow-hidden rounded-xl bg-zinc-900">
                 <video
-                  ref={(el) => { if (el) { remoteVideoRefs.current.set(p.id, el); if (p.stream) el.srcObject = p.stream; } }}
+                  ref={(el) => {
+                    if (!el) return;
+                    remoteVideoRefs.current.set(p.id, el);
+                    if (p.stream && el.srcObject !== p.stream) {
+                      el.srcObject = p.stream;
+                      void el.play().catch(() => {});
+                    }
+                  }}
                   autoPlay
                   playsInline
                   className="h-full w-full object-cover"
@@ -662,6 +741,32 @@ export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
               </label>
               <button onClick={applyDevices} className="w-full rounded-lg bg-[#FF914D] py-2 text-sm font-semibold text-black">Applica dispositivi</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {copyNotice && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
+          <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-full bg-zinc-800 px-4 py-2 text-sm text-white shadow-lg">
+            {copied && <Check size={16} className="text-emerald-400" />}
+            <span>{copyNotice}</span>
+          </div>
+        </div>
+      )}
+
+      {manualLink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+            <h2 className="text-sm font-semibold">Link della stanza</h2>
+            <p className="mt-1 text-xs text-zinc-400">Copia il link e incollalo a chi vuoi invitare.</p>
+            <input
+              readOnly
+              value={manualLink}
+              onFocus={(e) => e.currentTarget.select()}
+              onClick={(e) => e.currentTarget.select()}
+              className="mt-3 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs"
+            />
+            <button onClick={() => setManualLink('')} className="mt-3 w-full rounded-lg bg-[#FF914D] py-2 text-sm font-semibold text-black">Chiudi</button>
           </div>
         </div>
       )}
