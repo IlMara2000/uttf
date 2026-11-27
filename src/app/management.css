@@ -60,6 +60,10 @@
 .management-site .staff-login-panel button:hover { background: #ffa56d; }
 .management-site .staff-login-panel button:disabled { opacity: .6; }
 .management-site .staff-login-note { font-size: 12px; margin-top: 24px; }
+.management-site .staff-login-panel .staff-accesso-staff { width: 100%; margin-top: 28px; }
+.management-site .staff-guest-form { margin-top: 20px; }
+.management-site .staff-guest-form input { margin-bottom: 12px; }
+.management-site .staff-guest-form .staff-guest-error { margin: 0 0 12px; color: #ff914d; }
 @media (max-width: 1023px) {
   .management-site .staff-sidebar nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .management-site .staff-sidebar nav button { padding: 10px; }

@@ -34,6 +34,8 @@ type Props = {
   roomId: string;
   userId: string;
   userEmail: string | null;
+  /** Nome scelto in /videochiamate/accesso (ospiti senza account). */
+  userName?: string | null;
 };
 
 // STUN basta quando le due reti si vedono; dietro NAT simmetrici (reti mobili,
@@ -80,8 +82,8 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export default function VideoCallRoom({ roomId, userId, userEmail }: Props) {
-  const myName0 = userEmail ? userEmail.split('@')[0] : 'Utente';
+export default function VideoCallRoom({ roomId, userId, userEmail, userName = null }: Props) {
+  const myName0 = userName || (userEmail ? userEmail.split('@')[0] : 'Utente');
   /**
    * Identità di rete di questa scheda/dispositivo. Non è `userId`: due schede
    * dello stesso account condividono la sessione Supabase, quindi con la chiave

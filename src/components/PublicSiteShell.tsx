@@ -26,7 +26,8 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
   const isManagement =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
-    pathname === "/login";
+    pathname === "/login" ||
+    pathname === "/videochiamate/accesso";
   const menuOpen = menuPath === pathname;
 
   if ((pathname === "/bio" || pathname.startsWith("/bio/"))) return <div className="bio-surface">{children}</div>;
