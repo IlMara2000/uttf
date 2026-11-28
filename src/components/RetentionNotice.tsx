@@ -41,7 +41,6 @@ function when(value: string | null) {
  */
 export default function RetentionNotice() {
   const [status, setStatus] = useState<Status | null>(null);
-  const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -51,7 +50,6 @@ export default function RetentionNotice() {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session) return;
-        if (alive) setToken(session.access_token);
         const response = await fetch('/api/maintenance/retention/status', {
           headers: { Authorization: `Bearer ${session.access_token}` },
           cache: 'no-store',
@@ -66,7 +64,6 @@ export default function RetentionNotice() {
     };
   }, []);
 
-  if (!token) return null;
   return (
     <>
       {status && (
