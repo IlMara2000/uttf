@@ -1,12 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
+import { normalizeRoomCode } from '@/lib/videochiamate';
 
 const GUEST_NAME_KEY = 'vc_guest_name';
+
+/** Nessuna sottoscrizione: il contesto sicuro non cambia senza ricaricare la pagina. */
+const subscribeNoop = () => () => {};
 
 function isValidPersonName(value: string): boolean {
   const trimmed = value.trim();
@@ -43,6 +47,13 @@ export default function VideochiamateAccessoPage() {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // Solo nel browser (snapshot server = false): su un'origine http il browser non
+  // concede camera e microfono. Niente setState in un effect, che causerebbe un render a cascata.
+  const insecure = useSyncExternalStore(
+    subscribeNoop,
+    () => !window.isSecureContext,
+    () => false,
+  );
 
   const handleGuestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +68,7 @@ export default function VideochiamateAccessoPage() {
       const normalized = normalizeName(trimmed);
       window.sessionStorage.setItem(GUEST_NAME_KEY, normalized);
       // Stanza richiesta prima dell'accesso: si entra direttamente lì.
-      const room = new URLSearchParams(window.location.search).get('room');
+      const room = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
       router.push(room ? `/videochiamate?room=${encodeURIComponent(room)}` : '/videochiamate');
     } catch {
       setSubmitting(false);
@@ -88,6 +99,14 @@ export default function VideochiamateAccessoPage() {
         <span className="staff-kicker">Accesso</span>
         <h2 id="accesso-title">Videochiamate</h2>
         <p>Accedi come staff oppure entra come ospite con il tuo nome e cognome.</p>
+
+        {insecure && (
+          <p role="status" className="staff-login-note staff-guest-notice">
+            Questa pagina non è servita in HTTPS: il browser non concederà camera e microfono. Apri
+            il link che inizia con https:// per la videochiamata completa; da qui puoi comunque
+            entrare e usare la chat.
+          </p>
+        )}
 
         <button
           type="button"

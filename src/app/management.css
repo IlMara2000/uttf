@@ -64,6 +64,7 @@
 .management-site .staff-guest-form { margin-top: 20px; }
 .management-site .staff-guest-form input { margin-bottom: 12px; }
 .management-site .staff-guest-form .staff-guest-error { margin: 0 0 12px; color: #ff914d; }
+.management-site .staff-guest-notice { margin: 16px 0 0; padding-left: 12px; border-left: 2px solid #ff914d; color: #ffc59a; }
 @media (max-width: 1023px) {
   .management-site .staff-sidebar nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .management-site .staff-sidebar nav button { padding: 10px; }

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, Video } from 'lucide-react';
 import VideoCallRoom from '@/components/VideoCallRoom';
+import { makeRoomCode, normalizeRoomCode, randomId } from '@/lib/videochiamate';
 
 /** Chiavi condivise con /videochiamate/accesso: l'ospite non ha una sessione Supabase. */
 const GUEST_NAME_KEY = 'vc_guest_name';
@@ -21,13 +22,9 @@ function readGuest(): Viewer | null {
 
     let id = storage.getItem(GUEST_ID_KEY);
     if (!id) {
-      // crypto.randomUUID() non esiste in contesti non sicuri (http:// su IP):
-      // fallback che non lancia, così l'ospite non rimbalza tra le due pagine.
-      const randomId =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      id = `guest-${randomId}`;
+      // randomId() non lancia nemmeno su http:// non sicuro, così l'ospite
+      // non rimbalza tra le due pagine.
+      id = `guest-${randomId()}`;
       storage.setItem(GUEST_ID_KEY, id);
     }
     return { id, email: null, name };
@@ -40,17 +37,22 @@ function VideochiamateInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const roomParam = searchParams.get('room');
+  /** Codice normalizzato: accetta anche il link incollato per intero. */
+  const roomId = normalizeRoomCode(roomParam);
 
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [roomIdInput, setRoomIdInput] = useState('');
+  const [roomError, setRoomError] = useState(() =>
+    roomParam && !roomId ? 'Il codice stanza nel link non è valido: controlla il link ricevuto.' : '',
+  );
 
   useEffect(() => {
     let alive = true;
     const goToAccesso = () => {
       if (!alive) return;
-      const next = roomParam
-        ? `/videochiamate/accesso?room=${encodeURIComponent(roomParam)}`
+      const next = roomId
+        ? `/videochiamate/accesso?room=${encodeURIComponent(roomId)}`
         : '/videochiamate/accesso';
       router.replace(next);
     };
@@ -84,7 +86,7 @@ function VideochiamateInner() {
       goToAccesso();
     });
     return () => { alive = false; };
-  }, [router, roomParam]);
+  }, [router, roomId]);
 
   if (loading) {
     return (
@@ -96,10 +98,10 @@ function VideochiamateInner() {
 
   if (!viewer) return null;
 
-  if (roomParam) {
+  if (roomId) {
     return (
       <VideoCallRoom
-        roomId={roomParam}
+        roomId={roomId}
         userId={viewer.id}
         userEmail={viewer.email}
         userName={viewer.name}
@@ -109,12 +111,15 @@ function VideochiamateInner() {
 
   // lobby
   const createRoom = () => {
-    const id = crypto.randomUUID().slice(0, 8);
-    router.push(`/videochiamate?room=${id}`);
+    router.push(`/videochiamate?room=${makeRoomCode()}`);
   };
   const joinRoom = () => {
-    const id = roomIdInput.trim();
-    if (!id) return;
+    const id = normalizeRoomCode(roomIdInput);
+    if (!id) {
+      setRoomError('Codice stanza non valido: incolla il link ricevuto oppure il codice di 8 caratteri.');
+      return;
+    }
+    setRoomError('');
     router.push(`/videochiamate?room=${id}`);
   };
 
@@ -140,10 +145,16 @@ function VideochiamateInner() {
           <h2 className="text-sm font-semibold">Entra in una stanza</h2>
           <input
             value={roomIdInput}
-            onChange={(e) => setRoomIdInput(e.target.value)}
-            placeholder="Codice stanza"
+            onChange={(e) => {
+              setRoomIdInput(e.target.value);
+              if (roomError) setRoomError('');
+            }}
+            placeholder="Codice stanza o link"
             className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm"
           />
+          {roomError && (
+            <p role="alert" className="text-xs text-amber-300">{roomError}</p>
+          )}
           <button onClick={joinRoom} className="w-full rounded-lg border border-zinc-700 bg-zinc-900 py-2 text-sm font-semibold">Entra</button>
         </div>
 

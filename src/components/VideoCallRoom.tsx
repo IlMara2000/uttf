@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/errors';
+import { randomId } from '@/lib/videochiamate';
 import {
   Mic,
   MicOff,
@@ -13,7 +14,6 @@ import {
   UserPlus,
   PhoneOff,
   X,
-  Copy,
   Check,
 } from 'lucide-react';
 
@@ -82,6 +82,21 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** Messaggio utile per il permesso negato, invece del solo errore tecnico del browser. */
+function mediaErrorMessage(error: unknown): string {
+  const name = error instanceof DOMException ? error.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Permesso camera e microfono negato. Concedilo dal lucchetto accanto all’indirizzo e premi Riprova: nel frattempo resti in chiamata e puoi scrivere in chat.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'Nessuna camera o microfono trovati. Collega un dispositivo e premi Riprova: nel frattempo puoi usare la chat.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Camera o microfono occupati da un’altra app. Chiudi l’altra app e premi Riprova.';
+  }
+  return `${getErrorMessage(error)} — puoi riprovare o restare in chiamata usando la chat.`;
+}
+
 export default function VideoCallRoom({ roomId, userId, userEmail, userName = null }: Props) {
   const myName0 = userName || (userEmail ? userEmail.split('@')[0] : 'Utente');
   /**
@@ -93,7 +108,6 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const [selfId] = useState(() => `${userId.slice(0, 8)}-${Math.random().toString(36).slice(2, 8)}`);
   const [displayName, setDisplayName] = useState(myName0);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
-  const [mediaReady, setMediaReady] = useState(false);
   const [peers, setPeers] = useState<Peer[]>([]);
   const peersRef = useRef<Map<string, Peer>>(new Map());
   const [micOn, setMicOn] = useState(true);
@@ -113,13 +127,15 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const [manualLink, setManualLink] = useState('');
   const copyTimerRef = useRef<number | null>(null);
   const [status, setStatus] = useState('Connessione…');
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [mediaRequesting, setMediaRequesting] = useState(false);
+  const mediaRequestRef = useRef(false);
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRefs = useRef<Map<string, HTMLVideoElement>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(null);
-  const micGainRef = useRef<GainNode | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rawAudioTrackRef = useRef<MediaStreamTrack | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -129,6 +145,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const rafRef = useRef<number | null>(null);
   const audioDestRef = useRef<MediaStreamAudioDestinationNode | null>(null);
   const iceQueuesRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  /** Stream remoto per peer: uno solo per peer, così audio e video non si sovrascrivono. */
+  const remoteStreamsRef = useRef<Map<string, MediaStream>>(new Map());
+  /** Peer con una rinegoziazione in coda: evita offerte doppie mentre si aspetta. */
+  const pendingOffersRef = useRef<Set<string>>(new Set());
 
   // store displayName in ref for channel track
   const nameRef = useRef(displayName);
@@ -158,7 +178,22 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       if (e.candidate) sendSignal({ type: 'ice', from: selfId, to: peerId, candidate: e.candidate });
     };
     pc.ontrack = (e) => {
-      const stream = e.streams[0] || new MediaStream([e.track]);
+      // Le tracce rinegoziate dopo un permesso concesso possono arrivare in
+      // eventi separati e senza stream id condiviso. Se sostituissimo ogni
+      // volta lo stream, l'ultima traccia (di solito il video) cancellerebbe
+      // l'audio dall'elemento <video>. Teniamo quindi uno stream per peer e
+      // ci aggiungiamo le tracce man mano.
+      // Lo stream vive in un ref per peer: se lo leggessimo da `peer.stream`,
+      // una ricostruzione del peer (o due eventi nello stesso giro) ripartirebbe
+      // da uno stream nuovo e la traccia arrivata prima sparirebbe dall'elemento.
+      let stream = remoteStreamsRef.current.get(peerId);
+      if (!stream) {
+        stream = e.streams[0] ?? new MediaStream();
+        remoteStreamsRef.current.set(peerId, stream);
+      }
+      const sameKind = stream.getTracks().find((t) => t.kind === e.track.kind && t.id !== e.track.id);
+      if (sameKind) stream.removeTrack(sameKind);
+      if (!stream.getTracks().some((t) => t.id === e.track.id)) stream.addTrack(e.track);
       handleRemoteStream(peerId, stream);
     };
     pc.onconnectionstatechange = () => {
@@ -179,6 +214,12 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     // add local tracks
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((t) => pc.addTrack(t, localStreamRef.current!));
+    } else {
+      // Nessun permesso (o nessun dispositivo): le m-line audio/video vengono
+      // negoziate lo stesso, così quando l'ospite concede il permesso basta
+      // agganciare le tracce senza ricostruire la stanza.
+      pc.addTransceiver('audio', { direction: 'sendrecv' });
+      pc.addTransceiver('video', { direction: 'sendrecv' });
     }
 
     return pc;
@@ -189,31 +230,41 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     const from = payload.from;
     const peerName = payload.name || 'Utente';
 
+    try {
     if (payload.type === 'offer') {
       let peer = peersRef.current.get(from);
       if (!peer) {
         createPeerConnection(from, peerName);
         peer = peersRef.current.get(from)!;
       }
-      await peer.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      const pc = peer.pc;
+      // Glare / stato instabile: se ho un'offerta locale in corso, la ritiro
+      // prima di applicare l'offerta remota, così setRemoteDescription non fallisce.
+      if (pc.signalingState === 'have-local-offer') {
+        try { await pc.setLocalDescription({ type: 'rollback' } as RTCSessionDescriptionInit); } catch {}
+      }
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
       // drain queued ICE candidates
       const q = iceQueuesRef.current.get(from) || [];
-      for (const c of q) { try { await peer.pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
+      for (const c of q) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
       iceQueuesRef.current.set(from, []);
-      if (localStreamRef.current && peer.pc.getSenders().length === 0) {
-        localStreamRef.current.getTracks().forEach((t) => peer!.pc.addTrack(t, localStreamRef.current!));
+      if (localStreamRef.current && pc.getSenders().length === 0) {
+        localStreamRef.current.getTracks().forEach((t) => pc.addTrack(t, localStreamRef.current!));
       }
-      const answer = await peer.pc.createAnswer();
-      await peer.pc.setLocalDescription(answer);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
       sendSignal({ type: 'answer', from: selfId, to: from, sdp: answer, name: nameRef.current });
     } else if (payload.type === 'answer') {
       const peer = peersRef.current.get(from);
       if (peer) {
-        await peer.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-        const q = iceQueuesRef.current.get(from) || [];
-        for (const c of q) { try { await peer.pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
-        iceQueuesRef.current.set(from, []);
-        if (payload.name) { peer.name = payload.name; peersRef.current.set(from, peer); setPeers(Array.from(peersRef.current.values())); }
+        const pc = peer.pc;
+        if (pc.signalingState === 'have-local-offer') {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const q = iceQueuesRef.current.get(from) || [];
+          for (const c of q) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
+          iceQueuesRef.current.set(from, []);
+          if (payload.name) { peer.name = payload.name; peersRef.current.set(from, peer); setPeers(Array.from(peersRef.current.values())); }
+        }
       }
     } else if (payload.type === 'ice') {
       if (!payload.candidate) return;
@@ -228,37 +279,150 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         iceQueuesRef.current.set(from, q);
       }
     }
+    } catch (e) {
+      console.warn('Gestione segnale fallita', e);
+    }
   }, [selfId, createPeerConnection, sendSignal]);
 
-  // init local media
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
+  /**
+   * Manda un'offerta di rinegoziazione appena il peer torna in stato stabile.
+   * Se non ci torna entro il timeout l'offerta resta in coda e parte al primo
+   * `stable` successivo: le tracce appena concesse non si perdono mai.
+   * Una sola offerta per peer alla volta, altrimenti le rinegoziazioni si
+   * incrociano con la risposta dell'altro lato.
+   */
+  const renegotiate = useCallback((peer: Peer) => {
+    const pc = peer.pc;
+    if (pendingOffersRef.current.has(peer.id)) return;
+    pendingOffersRef.current.add(peer.id);
+
+    const sendOffer = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        if (!mounted) { stream.getTracks().forEach(t => t.stop()); return; }
-        localStreamRef.current = stream;
-        rawAudioTrackRef.current = stream.getAudioTracks()[0] || null;
-        setLocalStream(stream);
-        setMediaReady(true);
-        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
-        // devices
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        sendSignal({ type: 'offer', from: selfId, to: peer.id, sdp: offer, name: nameRef.current });
+      } catch (e) {
+        console.warn('Rinegoziazione delle tracce locali fallita', e);
+      } finally {
+        pendingOffersRef.current.delete(peer.id);
+      }
+    };
+
+    // Attendi che la connessione sia in stato stabile prima di rinegoziare:
+    // altrimenti createOffer fallisce (corsa tra offerta iniziale e rinegoziazione).
+    const waitForStable = new Promise<void>((resolve) => {
+      if (pc.signalingState === 'stable') return resolve();
+      const handler = () => {
+        if (pc.signalingState !== 'stable') return;
+        pc.removeEventListener('signalingstatechange', handler);
+        resolve();
+      };
+      pc.addEventListener('signalingstatechange', handler);
+      window.setTimeout(() => {
+        pc.removeEventListener('signalingstatechange', handler);
+        resolve();
+      }, 3000);
+    });
+
+    void (async () => {
+      await waitForStable;
+      if (pc.signalingState === 'stable') return sendOffer();
+      if (pc.signalingState === 'closed') {
+        pendingOffersRef.current.delete(peer.id);
+        return;
+      }
+      // Timeout: la trattativa in corso non è finita (offerta iniziale senza
+      // risposta, o answer ancora in arrivo). L'offerta resta in coda e parte
+      // appena lo stato torna stabile, invece di essere abbandonata.
+      const flush = () => {
+        if (pc.signalingState !== 'stable') return;
+        pc.removeEventListener('signalingstatechange', flush);
+        void sendOffer();
+      };
+      pc.addEventListener('signalingstatechange', flush);
+    })();
+  }, [selfId, sendSignal]);
+
+  /** Tracce concesse dopo il collegamento: agganciale ai peer già presenti e rinegozia. */
+  const attachLocalTracks = useCallback(async (stream: MediaStream) => {
+    for (const peer of Array.from(peersRef.current.values())) {
+      const pc = peer.pc;
+      let needsOffer = false;
+      for (const track of stream.getTracks()) {
+        const sender = pc.getSenders().find((s) => s.track?.kind === track.kind);
+        if (sender) {
+          await sender.replaceTrack(track).catch(() => {});
+          continue;
+        }
+        const transceiver = pc
+          .getTransceivers()
+          .find((t) => t.receiver?.track?.kind === track.kind && !t.sender.track);
+        if (transceiver) {
+          await transceiver.sender.replaceTrack(track).catch(() => {});
+          try { transceiver.direction = 'sendrecv'; } catch {}
+          needsOffer = true;
+        } else {
+          pc.addTrack(track, stream);
+          needsOffer = true;
+        }
+      }
+      if (needsOffer) renegotiate(peer);
+    }
+  }, [renegotiate]);
+
+  /** Chiede camera e microfono; richiamabile con «Riprova» dopo un permesso negato. */
+  const requestLocalMedia = useCallback(async () => {
+    if (mediaRequestRef.current) return;
+    if (!window.isSecureContext) {
+      setMediaError('Questa pagina non è in HTTPS: il browser non concede camera e microfono. Apri il link che inizia con https:// e premi Riprova. Nel frattempo resti in chiamata e puoi usare la chat.');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMediaError('Questo browser non concede camera e microfono a questa pagina. Puoi restare in chiamata e usare la chat.');
+      return;
+    }
+    mediaRequestRef.current = true;
+    setMediaRequesting(true);
+    setMediaError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      localStreamRef.current = stream;
+      rawAudioTrackRef.current = stream.getAudioTracks()[0] ?? null;
+      setLocalStream(stream);
+      setMicOn(true);
+      setCamOn(true);
+      if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+      // devices
+      try {
         const devs = await navigator.mediaDevices.enumerateDevices();
         setDevices({
-          audio: devs.filter(d => d.kind === 'audioinput'),
-          video: devs.filter(d => d.kind === 'videoinput'),
+          audio: devs.filter((d) => d.kind === 'audioinput'),
+          video: devs.filter((d) => d.kind === 'videoinput'),
         });
-        setStatus('Pronto');
-      } catch (e) {
-        setStatus('Permesso camera/microfono negato: ' + getErrorMessage(e));
-      }
-    })();
-    return () => { mounted = false; };
+      } catch {}
+      await attachLocalTracks(stream);
+    } catch (e) {
+      setMediaError(mediaErrorMessage(e));
+    } finally {
+      mediaRequestRef.current = false;
+      setMediaRequesting(false);
+    }
+  }, [attachLocalTracks]);
+
+  // Camera e microfono non bloccano più l'ingresso in stanza: senza permesso si
+  // resta in chiamata (chat e presence) e si riprova dal banner in alto.
+  useEffect(() => {
+    const timer = setTimeout(() => void requestLocalMedia(), 0);
+    return () => {
+      clearTimeout(timer);
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // setup channel
   useEffect(() => {
-    if (!mediaReady || !localStreamRef.current) return;
     const channel = supabase.channel(`call:${roomId}`, { config: { presence: { key: selfId } } });
     channelRef.current = channel;
 
@@ -271,6 +435,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
           const p = peersRef.current.get(pid);
           p?.pc.close();
           peersRef.current.delete(pid);
+          remoteStreamsRef.current.delete(pid);
+          pendingOffersRef.current.delete(pid);
           setPeers(Array.from(peersRef.current.values()));
         }
       }
@@ -320,7 +486,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [mediaReady, roomId, selfId, createPeerConnection, handleSignal, sendSignal]);
+  }, [roomId, selfId, createPeerConnection, handleSignal, sendSignal]);
 
   // local video element
   useEffect(() => {
@@ -368,8 +534,6 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       setTimeout(() => rebuildMicTrack(micVolume), 0);
       // replace in peers
       if (oldStream) {
-        const oldAudio = oldStream.getAudioTracks()[0];
-        const oldVideo = oldStream.getVideoTracks()[0];
         peersRef.current.forEach((p) => {
           const senders = p.pc.getSenders();
           senders.forEach((s) => {
@@ -432,7 +596,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   // chat send
   const sendChat = () => {
     if (!chatInput.trim()) return;
-    const msg: ChatMsg = { id: crypto.randomUUID(), from: selfId, name: displayName, text: chatInput.trim(), ts: Date.now() };
+    const msg: ChatMsg = { id: randomId(), from: selfId, name: displayName, text: chatInput.trim(), ts: Date.now() };
     setMessages((prev) => [...prev, msg]);
     channelRef.current?.send({ type: 'broadcast', event: 'chat', payload: msg });
     setChatInput('');
@@ -550,7 +714,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         let videoPath: string | null = null;
         if (blob && blob.size > 0) {
           const ext = recordedMimeRef.current.includes('mp4') ? 'mp4' : 'webm';
-          const fileName = `${crypto.randomUUID()}_chiamata.${ext}`;
+          const fileName = `${randomId()}_chiamata.${ext}`;
           const { error: upErr } = await supabase.storage.from('factory-assets').upload(`notes/${fileName}`, blob);
           if (!upErr) videoPath = `notes/${fileName}`;
         }
@@ -593,6 +757,23 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         <div className="shrink-0 text-xs text-zinc-400">{status}</div>
       </div>
 
+      {mediaError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-center gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-100"
+        >
+          <span className="min-w-0">{mediaError}</span>
+          <button
+            type="button"
+            onClick={() => void requestLocalMedia()}
+            disabled={mediaRequesting}
+            className="rounded-full border border-amber-400/60 px-3 py-1 font-semibold hover:bg-amber-500/20 disabled:opacity-60"
+          >
+            {mediaRequesting ? 'Richiesta in corso…' : 'Riprova'}
+          </button>
+        </div>
+      )}
+
       {/* main */}
       <div className="flex flex-1 min-h-0">
         {/* video area */}
@@ -602,7 +783,14 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
             <div className="relative overflow-hidden rounded-xl bg-zinc-900">
               <video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
               <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs">{displayName} (tu)</span>
-              {!camOn && <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-zinc-500">Camera off</div>}
+              {!localStream ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zinc-900 px-4 text-center text-xs text-zinc-400">
+                  <span>Camera e microfono non disponibili</span>
+                  <span className="text-[11px] text-zinc-500">Resti in chiamata: scrivi in chat o premi Riprova</span>
+                </div>
+              ) : (
+                !camOn && <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-zinc-500">Camera off</div>
+              )}
             </div>
             {peerList.map((p) => (
               <div key={p.id} className="relative overflow-hidden rounded-xl bg-zinc-900">
@@ -626,10 +814,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
 
           {/* controls */}
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-zinc-800 p-3">
-            <button onClick={toggleMic} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800" aria-label="Microfono">
+            <button onClick={toggleMic} disabled={!localStream} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40" aria-label="Microfono">
               {micOn ? <Mic size={18} /> : <MicOff size={18} className="text-red-400" />}
             </button>
-            <button onClick={toggleCam} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800" aria-label="Camera">
+            <button onClick={toggleCam} disabled={!localStream} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40" aria-label="Camera">
               {camOn ? <VideoIcon size={18} /> : <VideoOff size={18} className="text-red-400" />}
             </button>
             <button onClick={() => setChatOpen((v) => !v)} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 hover:bg-zinc-800" aria-label="Chat">
