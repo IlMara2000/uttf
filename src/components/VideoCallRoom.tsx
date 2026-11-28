@@ -97,6 +97,39 @@ function mediaErrorMessage(error: unknown): string {
   return `${getErrorMessage(error)} — puoi riprovare o restare in chiamata usando la chat.`;
 }
 
+/**
+ * Video remoti che il browser tiene in pausa: senza un gesto nella scheda
+ * l'autoplay di un media con audio viene rifiutato e il riquadro resta fermo
+ * (nessun problema visibile, ma l'altro lato non si vede né si sente).
+ * Si riprova al primo tocco o tasto della scheda.
+ */
+const blockedVideos = new Set<HTMLVideoElement>();
+let unlockBound = false;
+
+function playWhenAllowed(v: HTMLVideoElement) {
+  void v.play().catch(() => {
+    blockedVideos.add(v);
+    if (unlockBound) return;
+    unlockBound = true;
+    const retry = () => {
+      blockedVideos.forEach((el) => {
+        if (!el.isConnected) {
+          blockedVideos.delete(el);
+          return;
+        }
+        void el.play().then(() => blockedVideos.delete(el)).catch(() => {});
+      });
+      if (blockedVideos.size === 0) {
+        document.removeEventListener('pointerdown', retry, true);
+        document.removeEventListener('keydown', retry, true);
+        unlockBound = false;
+      }
+    };
+    document.addEventListener('pointerdown', retry, true);
+    document.addEventListener('keydown', retry, true);
+  });
+}
+
 export default function VideoCallRoom({ roomId, userId, userEmail, userName = null }: Props) {
   const myName0 = userName || (userEmail ? userEmail.split('@')[0] : 'Utente');
   /**
@@ -166,8 +199,67 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       setPeers(Array.from(peersRef.current.values()));
     }
     const v = remoteVideoRefs.current.get(peerId);
-    if (v) { v.srcObject = stream; void v.play().catch(() => {}); }
+    if (v) { v.srcObject = stream; playWhenAllowed(v); }
   }, []);
+
+  /**
+   * Manda un'offerta di rinegoziazione appena il peer torna in stato stabile.
+   * Se non ci torna entro il timeout l'offerta resta in coda e parte al primo
+   * `stable` successivo: le tracce appena concesse e l'ICE restart non si
+   * perdono mai. Una sola offerta per peer alla volta, altrimenti le
+   * rinegoziazioni si incrociano con la risposta dell'altro lato.
+   */
+  const renegotiate = useCallback((peer: Peer, iceRestart = false) => {
+    const pc = peer.pc;
+    if (pendingOffersRef.current.has(peer.id)) return;
+    pendingOffersRef.current.add(peer.id);
+
+    const sendOffer = async () => {
+      try {
+        const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+        await pc.setLocalDescription(offer);
+        sendSignal({ type: 'offer', from: selfId, to: peer.id, sdp: offer, name: nameRef.current });
+      } catch (e) {
+        console.warn('Rinegoziazione delle tracce locali fallita', e);
+      } finally {
+        pendingOffersRef.current.delete(peer.id);
+      }
+    };
+
+    // Attendi che la connessione sia in stato stabile prima di rinegoziare:
+    // altrimenti createOffer fallisce (corsa tra offerta iniziale e rinegoziazione).
+    const waitForStable = new Promise<void>((resolve) => {
+      if (pc.signalingState === 'stable') return resolve();
+      const handler = () => {
+        if (pc.signalingState !== 'stable') return;
+        pc.removeEventListener('signalingstatechange', handler);
+        resolve();
+      };
+      pc.addEventListener('signalingstatechange', handler);
+      window.setTimeout(() => {
+        pc.removeEventListener('signalingstatechange', handler);
+        resolve();
+      }, 3000);
+    });
+
+    void (async () => {
+      await waitForStable;
+      if (pc.signalingState === 'stable') return sendOffer();
+      if (pc.signalingState === 'closed') {
+        pendingOffersRef.current.delete(peer.id);
+        return;
+      }
+      // Timeout: la trattativa in corso non è finita (offerta iniziale senza
+      // risposta, o answer ancora in arrivo). L'offerta resta in coda e parte
+      // appena lo stato torna stabile, invece di essere abbandonata.
+      const flush = () => {
+        if (pc.signalingState !== 'stable') return;
+        pc.removeEventListener('signalingstatechange', flush);
+        void sendOffer();
+      };
+      pc.addEventListener('signalingstatechange', flush);
+    })();
+  }, [selfId, sendSignal]);
 
   const createPeerConnection = useCallback((peerId: string, peerName: string) => {
     const pc = new RTCPeerConnection(RTC_CONFIG);
@@ -199,15 +291,11 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     pc.onconnectionstatechange = () => {
       // Un candidato andato storto non deve chiudere la chiamata: solo il lato
       // con id più alto rifà l'offerta con un ICE restart, così non si incrociano.
+      // Passa dalla stessa attesa di `stable` delle tracce locali: un'offerta
+      // creata mentre un'altra trattativa è aperta viene rifiutata e persa.
       if (pc.connectionState === 'failed' && selfId > peerId) {
-        void (async () => {
-          try {
-            pc.restartIce();
-            const offer = await pc.createOffer({ iceRestart: true });
-            await pc.setLocalDescription(offer);
-            sendSignal({ type: 'offer', from: selfId, to: peerId, sdp: offer, name: nameRef.current });
-          } catch {}
-        })();
+        pc.restartIce();
+        renegotiate(peer, true);
       }
     };
 
@@ -223,7 +311,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     }
 
     return pc;
-  }, [selfId, handleRemoteStream, sendSignal]);
+  }, [selfId, handleRemoteStream, sendSignal, renegotiate]);
 
   const handleSignal = useCallback(async (payload: SignalPayload) => {
     if (payload.to !== selfId) return;
@@ -283,65 +371,6 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       console.warn('Gestione segnale fallita', e);
     }
   }, [selfId, createPeerConnection, sendSignal]);
-
-  /**
-   * Manda un'offerta di rinegoziazione appena il peer torna in stato stabile.
-   * Se non ci torna entro il timeout l'offerta resta in coda e parte al primo
-   * `stable` successivo: le tracce appena concesse non si perdono mai.
-   * Una sola offerta per peer alla volta, altrimenti le rinegoziazioni si
-   * incrociano con la risposta dell'altro lato.
-   */
-  const renegotiate = useCallback((peer: Peer) => {
-    const pc = peer.pc;
-    if (pendingOffersRef.current.has(peer.id)) return;
-    pendingOffersRef.current.add(peer.id);
-
-    const sendOffer = async () => {
-      try {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        sendSignal({ type: 'offer', from: selfId, to: peer.id, sdp: offer, name: nameRef.current });
-      } catch (e) {
-        console.warn('Rinegoziazione delle tracce locali fallita', e);
-      } finally {
-        pendingOffersRef.current.delete(peer.id);
-      }
-    };
-
-    // Attendi che la connessione sia in stato stabile prima di rinegoziare:
-    // altrimenti createOffer fallisce (corsa tra offerta iniziale e rinegoziazione).
-    const waitForStable = new Promise<void>((resolve) => {
-      if (pc.signalingState === 'stable') return resolve();
-      const handler = () => {
-        if (pc.signalingState !== 'stable') return;
-        pc.removeEventListener('signalingstatechange', handler);
-        resolve();
-      };
-      pc.addEventListener('signalingstatechange', handler);
-      window.setTimeout(() => {
-        pc.removeEventListener('signalingstatechange', handler);
-        resolve();
-      }, 3000);
-    });
-
-    void (async () => {
-      await waitForStable;
-      if (pc.signalingState === 'stable') return sendOffer();
-      if (pc.signalingState === 'closed') {
-        pendingOffersRef.current.delete(peer.id);
-        return;
-      }
-      // Timeout: la trattativa in corso non è finita (offerta iniziale senza
-      // risposta, o answer ancora in arrivo). L'offerta resta in coda e parte
-      // appena lo stato torna stabile, invece di essere abbandonata.
-      const flush = () => {
-        if (pc.signalingState !== 'stable') return;
-        pc.removeEventListener('signalingstatechange', flush);
-        void sendOffer();
-      };
-      pc.addEventListener('signalingstatechange', flush);
-    })();
-  }, [selfId, sendSignal]);
 
   /** Tracce concesse dopo il collegamento: agganciale ai peer già presenti e rinegozia. */
   const attachLocalTracks = useCallback(async (stream: MediaStream) => {
@@ -499,7 +528,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       const v = remoteVideoRefs.current.get(p.id);
       if (v && p.stream) {
         v.srcObject = p.stream;
-        void v.play().catch(() => {});
+        playWhenAllowed(v);
       }
     });
   }, [peers]);
@@ -800,7 +829,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
                     remoteVideoRefs.current.set(p.id, el);
                     if (p.stream && el.srcObject !== p.stream) {
                       el.srcObject = p.stream;
-                      void el.play().catch(() => {});
+                      playWhenAllowed(el);
                     }
                   }}
                   autoPlay
