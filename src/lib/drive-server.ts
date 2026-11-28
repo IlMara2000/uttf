@@ -23,7 +23,10 @@ export class DriveError extends Error {
 export type DriveMediaVariant = 'thumb' | 'file';
 
 export function driveAgentUrl() {
-  return (process.env.DRIVE_AGENT_URL?.trim() || DEFAULT_AGENT_URL).replace(/\/+$/, '');
+  const configured = process.env.DRIVE_AGENT_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  // Su Vercel il fallback loopback non esiste: meglio "non configurato" che 6s di timeout.
+  return process.env.VERCEL ? '' : DEFAULT_AGENT_URL;
 }
 
 /** Service token di Cloudflare Access: lo presenta il server Next al tunnel.
@@ -52,7 +55,10 @@ export async function fetchAgent(
   init: RequestInit = {},
   timeoutMs = AGENT_TIMEOUT_MS,
 ) {
-  return fetch(`${driveAgentUrl()}${pathname}`, {
+  const base = driveAgentUrl();
+  if (!base) throw new DriveError('Drive non configurato su questo ambiente.', 503);
+
+  return fetch(`${base}${pathname}`, {
     ...init,
     headers: { ...accessHeaders(), ...((init.headers as Record<string, string>) || {}) },
     cache: 'no-store',
