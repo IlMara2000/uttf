@@ -857,8 +857,8 @@ export default function DrivePage() {
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-amber-200/80">
-                      Di solito basta un minuto: il tunnel si riconnette da solo. Se resta così,
-                      riavvia l’agente sul Mac. Intanto puoi consultare i file già indicizzati.
+                      Caricamenti e sincronizzazione restano spenti. Intanto puoi consultare i file
+                      già indicizzati.
                     </p>
                   )}
                 </div>

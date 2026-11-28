@@ -74,7 +74,7 @@ function agentIsLocal() {
 const OFFLINE_LOCAL =
   'Agente del drive non raggiungibile: i file restano sul disco, ma anteprime e originali non sono disponibili.';
 const OFFLINE_REMOTE =
-  'Il sito non raggiunge l’agente sul Mac: controlla che il Mac sia acceso, Hiksemi collegato e il tunnel attivo, poi premi Aggiorna.';
+  'Il Drive non è configurato su questo ambiente: i file restano sul disco del Mac, ma anteprime e originali non sono disponibili.';
 
 export async function readAgentStatus(): Promise<DriveAgentStatus> {
   const local = agentIsLocal();
