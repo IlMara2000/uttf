@@ -105,7 +105,7 @@ function mediaErrorMessage(error: unknown): string {
  */
 const blockedVideos = new Set<HTMLVideoElement>();
 let retryBound = false;
-
+let retryBlockedVideosBound = false;
 /** I listener stanno su `document` perché il gesto può arrivare ovunque nella
  *  pagina, non solo sul riquadro del video. */
 function retryBlockedVideos() {
@@ -123,9 +123,28 @@ function playWhenAllowed(v: HTMLVideoElement) {
     blockedVideos.add(v);
     if (retryBound) return;
     retryBound = true;
+    if (retryBlockedVideosBound) return;
+    retryBlockedVideosBound = true;
     document.addEventListener('pointerdown', retryBlockedVideos, true);
     document.addEventListener('keydown', retryBlockedVideos, true);
   });
+}
+
+/** Toglie il retry autoplay dei video remoti: chiamato allo smontaggio della
+ *  stanza e riarmato al montaggio di una successiva. */
+export function detachRetryBlockedVideos() {
+  if (!retryBlockedVideosBound) return;
+  document.removeEventListener('pointerdown', retryBlockedVideos, true);
+  document.removeEventListener('keydown', retryBlockedVideos, true);
+  retryBlockedVideosBound = false;
+}
+
+export function attachRetryBlockedVideos() {
+  if (retryBound) {
+    document.addEventListener('pointerdown', retryBlockedVideos, true);
+    document.addEventListener('keydown', retryBlockedVideos, true);
+    retryBlockedVideosBound = true;
+  }
 }
 
 export default function VideoCallRoom({ roomId, userId, userEmail, userName = null }: Props) {
@@ -183,6 +202,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   /** Riprova del gain al primo gesto, quando l'AudioContext è rimasto sospeso. */
   const micRetryRef = useRef<(() => void) | null>(null);
   const [micRetryTick, setMicRetryTick] = useState(0);
+  /** `micOn` in un ref: al momento del rebuild lo stato React può essere già più avanti. */
+  const micOnRef = useRef(true);
 
   // store displayName in ref for channel track
   const nameRef = useRef(displayName);
@@ -397,6 +418,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       localStreamRef.current = stream;
       rawAudioTrackRef.current = stream.getAudioTracks()[0] ?? null;
       setLocalStream(stream);
+      micOnRef.current = true;
       setMicOn(true);
       setCamOn(true);
       if (localVideoRef.current) localVideoRef.current.srcObject = stream;
@@ -515,13 +537,22 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const toggleMic = () => {
     if (!localStream) return;
     const t = localStream.getAudioTracks()[0];
-    if (t) { t.enabled = !t.enabled; setMicOn(t.enabled); }
+    if (t) { t.enabled = !t.enabled; micOnRef.current = t.enabled; setMicOn(t.enabled); }
   };
   const toggleCam = () => {
     if (!localStream) return;
     const t = localStream.getVideoTracks()[0];
     if (t) { t.enabled = !t.enabled; setCamOn(t.enabled); }
   };
+
+  /** Toglie il retry del gain, se è armato. */
+  const clearMicRetry = useCallback(() => {
+    const retry = micRetryRef.current;
+    if (!retry) return;
+    document.removeEventListener('pointerdown', retry, true);
+    document.removeEventListener('keydown', retry, true);
+    micRetryRef.current = null;
+  }, []);
 
   /** Catena gain del microfono: una sola implementazione per volume e cambio dispositivo. */
   const rebuildMicTrack = useCallback((gainValue: number) => {
@@ -530,12 +561,14 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     if (!raw || !ls) return;
     /** Mette `track` al posto dell'audio corrente, in locale e verso i peer. */
     const swapMicTrack = (track: MediaStreamTrack) => {
-      const wasEnabled = ls.getAudioTracks()[0]?.enabled ?? true;
       // `raw` resta vivo (fuori dallo stream) per poter ricostruire la catena;
       // le altre tracce audio si fermano, così non ne restano due in parallelo.
       ls.getAudioTracks().forEach((t) => { if (t !== raw) t.stop(); ls.removeTrack(t); });
       ls.addTrack(track);
-      track.enabled = wasEnabled;
+      // Il mute vive sulla traccia inviata: se restasse spenta anche `raw`, ogni
+      // ricostruzione successiva ripartirebbe da una sorgente muta.
+      if (track !== raw) raw.enabled = true;
+      track.enabled = micOnRef.current;
       peersRef.current.forEach((p) => {
         p.pc.getSenders().forEach((s) => {
           if (s.track?.kind === 'audio') void s.replaceTrack(track);
@@ -551,7 +584,12 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       // caso la traccia dest è "live" ma non produce audio. Provo a riprenderlo,
       // senza aspettare la promise: senza un gesto `resume()` può restare appesa
       // e il controllo qui sotto non arriverebbe mai a fare da rete di sicurezza.
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      if (ctx.state === 'suspended') {
+        // `resume()` si risolve solo dopo un gesto: quando succede, ricostruisco
+        // da qui, altrimenti il primo tocco arriverebbe prima dell'AudioContext
+        // e il banner resterebbe lì fino al tocco successivo.
+        void ctx.resume().then(() => setMicRetryTick((n) => n + 1)).catch(() => {});
+      }
       if (ctx.state !== 'running') {
         // La traccia grezza esce lo stesso, senza regolazione del volume: meglio
         // così che mandare in chiamata un silenzio. Riprovo al primo gesto, che
@@ -560,9 +598,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         setMediaError('Il browser tiene l’audio sospeso: il microfono esce senza regolazione del volume. Tocca la pagina o muovi il cursore del volume nelle Impostazioni per riattivarlo.');
         if (!micRetryRef.current) {
           const retry = () => {
-            document.removeEventListener('pointerdown', retry, true);
-            document.removeEventListener('keydown', retry, true);
-            micRetryRef.current = null;
+            clearMicRetry();
             setMicRetryTick((n) => n + 1);
           };
           micRetryRef.current = retry;
@@ -577,11 +613,12 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       const dest = ctx.createMediaStreamDestination();
       src.connect(gain).connect(dest);
       swapMicTrack(dest.stream.getAudioTracks()[0]);
+      clearMicRetry();
       setMediaError(null);
     } catch (e) {
       console.warn('mic gain failed', e);
     }
-  }, []);
+  }, [clearMicRetry]);
 
   // apply device selection
   const applyDevices = async () => {
@@ -614,7 +651,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       rawAudioTrackRef.current = newStream.getAudioTracks()[0] || null;
       setLocalStream(newStream);
       if (localVideoRef.current) localVideoRef.current.srcObject = newStream;
-      setMicOn(newAudio?.enabled ?? true);
+      micOnRef.current = newAudio?.enabled ?? true;
+      setMicOn(micOnRef.current);
       setCamOn(newVideo?.enabled ?? true);
       setSettingsOpen(false);
     } catch (e) {
@@ -631,13 +669,11 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   }, [micVolume, micRetryTick]);
 
   // Fuori dalla chiamata il retry non serve più: niente listener appeso.
-  useEffect(() => () => {
-    const retry = micRetryRef.current;
-    if (!retry) return;
-    document.removeEventListener('pointerdown', retry, true);
-    document.removeEventListener('keydown', retry, true);
-    micRetryRef.current = null;
-  }, []);
+  useEffect(() => clearMicRetry, [clearMicRetry]);
+
+  // Retry autoplay dei video remoti: agganciato alla stanza, smontato allo
+  // smontaggio e riarmato al montaggio della prossima.
+  useEffect(() => attachRetryBlockedVideos, [attachRetryBlockedVideos]);
 
   // output volume
   useEffect(() => {
@@ -744,6 +780,18 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       setRecording(false);
     });
   };
+
+  // Uscendo dalla stanza raddoppiano i listener globali: li tolgo e non li rigenero fino a un nuovo montaggio.
+  useEffect(() => () => {
+    detachRetryBlockedVideos();
+    // L'AudioContext del gain creato durante la chiamata non esce con il componente: va chiuso a mano,
+    // altrimenti un visitatore che va e viene tra stanze accumula contesti AudioContext nel singolo isolato.
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.suspend().catch(() => {});
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+  }, []);
 
   const hangUp = async () => {
     // stop recording and save

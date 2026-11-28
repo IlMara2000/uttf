@@ -646,6 +646,9 @@
   position: relative;
   z-index: 1;
 }
+.public-site {
+  min-height: 100vh;
+}
 .site-footer {
   background: var(--ink);
   color: #fff;
