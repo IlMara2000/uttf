@@ -104,29 +104,27 @@ function mediaErrorMessage(error: unknown): string {
  * Si riprova al primo tocco o tasto della scheda.
  */
 const blockedVideos = new Set<HTMLVideoElement>();
-let unlockBound = false;
+let retryBound = false;
+
+/** I listener stanno su `document` perché il gesto può arrivare ovunque nella
+ *  pagina, non solo sul riquadro del video. */
+function retryBlockedVideos() {
+  blockedVideos.forEach((v) => {
+    if (!v.isConnected) {
+      blockedVideos.delete(v);
+      return;
+    }
+    void v.play().then(() => blockedVideos.delete(v)).catch(() => {});
+  });
+}
 
 function playWhenAllowed(v: HTMLVideoElement) {
   void v.play().catch(() => {
     blockedVideos.add(v);
-    if (unlockBound) return;
-    unlockBound = true;
-    const retry = () => {
-      blockedVideos.forEach((el) => {
-        if (!el.isConnected) {
-          blockedVideos.delete(el);
-          return;
-        }
-        void el.play().then(() => blockedVideos.delete(el)).catch(() => {});
-      });
-      if (blockedVideos.size === 0) {
-        document.removeEventListener('pointerdown', retry, true);
-        document.removeEventListener('keydown', retry, true);
-        unlockBound = false;
-      }
-    };
-    document.addEventListener('pointerdown', retry, true);
-    document.addEventListener('keydown', retry, true);
+    if (retryBound) return;
+    retryBound = true;
+    document.addEventListener('pointerdown', retryBlockedVideos, true);
+    document.addEventListener('keydown', retryBlockedVideos, true);
   });
 }
 
@@ -203,14 +201,14 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   }, []);
 
   /**
-   * Manda un'offerta di rinegoziazione appena il peer torna in stato stabile.
-   * Se non ci torna entro il timeout l'offerta resta in coda e parte al primo
-   * `stable` successivo: le tracce appena concesse e l'ICE restart non si
-   * perdono mai. Una sola offerta per peer alla volta, altrimenti le
-   * rinegoziazioni si incrociano con la risposta dell'altro lato.
+   * Manda un'offerta di rinegoziazione: subito se la connessione è stabile,
+   * altrimenti al primo `stable` utile, perché un'offerta creata durante
+   * un'altra trattativa verrebbe rifiutata e persa. Una sola offerta per peer
+   * alla volta: due rinegoziazioni si incrociano con la risposta dell'altro lato.
    */
   const renegotiate = useCallback((peer: Peer, iceRestart = false) => {
     const pc = peer.pc;
+    if (pc.signalingState === 'closed') return;
     if (pendingOffersRef.current.has(peer.id)) return;
     pendingOffersRef.current.add(peer.id);
 
@@ -226,39 +224,16 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       }
     };
 
-    // Attendi che la connessione sia in stato stabile prima di rinegoziare:
-    // altrimenti createOffer fallisce (corsa tra offerta iniziale e rinegoziazione).
-    const waitForStable = new Promise<void>((resolve) => {
-      if (pc.signalingState === 'stable') return resolve();
-      const handler = () => {
-        if (pc.signalingState !== 'stable') return;
-        pc.removeEventListener('signalingstatechange', handler);
-        resolve();
-      };
-      pc.addEventListener('signalingstatechange', handler);
-      window.setTimeout(() => {
-        pc.removeEventListener('signalingstatechange', handler);
-        resolve();
-      }, 3000);
-    });
-
-    void (async () => {
-      await waitForStable;
-      if (pc.signalingState === 'stable') return sendOffer();
-      if (pc.signalingState === 'closed') {
-        pendingOffersRef.current.delete(peer.id);
-        return;
-      }
-      // Timeout: la trattativa in corso non è finita (offerta iniziale senza
-      // risposta, o answer ancora in arrivo). L'offerta resta in coda e parte
-      // appena lo stato torna stabile, invece di essere abbandonata.
-      const flush = () => {
-        if (pc.signalingState !== 'stable') return;
-        pc.removeEventListener('signalingstatechange', flush);
-        void sendOffer();
-      };
-      pc.addEventListener('signalingstatechange', flush);
-    })();
+    if (pc.signalingState === 'stable') {
+      void sendOffer();
+      return;
+    }
+    const flush = () => {
+      if (pc.signalingState !== 'stable') return;
+      pc.removeEventListener('signalingstatechange', flush);
+      void sendOffer();
+    };
+    pc.addEventListener('signalingstatechange', flush);
   }, [selfId, sendSignal]);
 
   const createPeerConnection = useCallback((peerId: string, peerName: string) => {
@@ -732,6 +707,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     localStreamRef.current?.getTracks().forEach(t => t.stop());
     peersRef.current.forEach((p) => p.pc.close());
     peersRef.current.clear();
+    // close() non emette `signalingstatechange` (verificato in Chromium): le
+    // offerte rimaste in coda si liberano qui, altrimenti quel peer resta
+    // bloccato senza rinegoziare per tutta la chiamata.
+    pendingOffersRef.current.clear();
     setPeers([]);
     channelRef.current?.unsubscribe();
     channelRef.current = null;
