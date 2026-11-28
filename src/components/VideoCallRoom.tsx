@@ -180,6 +180,9 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const remoteStreamsRef = useRef<Map<string, MediaStream>>(new Map());
   /** Peer con una rinegoziazione in coda: evita offerte doppie mentre si aspetta. */
   const pendingOffersRef = useRef<Set<string>>(new Set());
+  /** Riprova del gain al primo gesto, quando l'AudioContext è rimasto sospeso. */
+  const micRetryRef = useRef<(() => void) | null>(null);
+  const [micRetryTick, setMicRetryTick] = useState(0);
 
   // store displayName in ref for channel track
   const nameRef = useRef(displayName);
@@ -520,6 +523,66 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     if (t) { t.enabled = !t.enabled; setCamOn(t.enabled); }
   };
 
+  /** Catena gain del microfono: una sola implementazione per volume e cambio dispositivo. */
+  const rebuildMicTrack = useCallback(async (gainValue: number) => {
+    const raw = rawAudioTrackRef.current;
+    const ls = localStreamRef.current;
+    if (!raw || !ls) return;
+    /** Mette `track` al posto dell'audio corrente, in locale e verso i peer. */
+    const swapMicTrack = (track: MediaStreamTrack) => {
+      const wasEnabled = ls.getAudioTracks()[0]?.enabled ?? true;
+      // `raw` resta vivo (fuori dallo stream) per poter ricostruire la catena;
+      // le altre tracce audio si fermano, così non ne restano due in parallelo.
+      ls.getAudioTracks().forEach((t) => { if (t !== raw) t.stop(); ls.removeTrack(t); });
+      ls.addTrack(track);
+      track.enabled = wasEnabled;
+      peersRef.current.forEach((p) => {
+        p.pc.getSenders().forEach((s) => {
+          if (s.track?.kind === 'audio') void s.replaceTrack(track);
+        });
+      });
+      setLocalStream(new MediaStream(ls.getTracks()));
+      if (localVideoRef.current) localVideoRef.current.srcObject = ls;
+    };
+    try {
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
+      const ctx = audioCtxRef.current;
+      // L'AudioContext può restare sospeso senza attivazione utente: in quel
+      // caso la traccia dest è "live" ma non produce audio. Provo a riprenderlo.
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch {}
+      }
+      if (ctx.state !== 'running') {
+        // La traccia grezza esce lo stesso, senza regolazione del volume: meglio
+        // così che mandare in chiamata un silenzio. Riprovo al primo gesto, che
+        // è l'unica cosa che può sbloccare l'AudioContext.
+        swapMicTrack(raw);
+        setMediaError('Il browser tiene l’audio sospeso: il microfono esce senza regolazione del volume. Tocca la pagina o muovi il cursore del volume nelle Impostazioni per riattivarlo.');
+        if (!micRetryRef.current) {
+          const retry = () => {
+            document.removeEventListener('pointerdown', retry, true);
+            document.removeEventListener('keydown', retry, true);
+            micRetryRef.current = null;
+            setMicRetryTick((n) => n + 1);
+          };
+          micRetryRef.current = retry;
+          document.addEventListener('pointerdown', retry, true);
+          document.addEventListener('keydown', retry, true);
+        }
+        return;
+      }
+      const src = ctx.createMediaStreamSource(new MediaStream([raw]));
+      const gain = ctx.createGain();
+      gain.gain.value = gainValue;
+      const dest = ctx.createMediaStreamDestination();
+      src.connect(gain).connect(dest);
+      swapMicTrack(dest.stream.getAudioTracks()[0]);
+      setMediaError(null);
+    } catch (e) {
+      console.warn('mic gain failed', e);
+    }
+  }, []);
+
   // apply device selection
   const applyDevices = async () => {
     try {
@@ -535,7 +598,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       // rebuild mic gain chain with new track
       rawAudioTrackRef.current = newAudio;
       // defer to let localStreamRef be set first
-      setTimeout(() => rebuildMicTrack(micVolume), 0);
+      setTimeout(() => void rebuildMicTrack(micVolume), 0);
       // replace in peers
       if (oldStream) {
         peersRef.current.forEach((p) => {
@@ -559,38 +622,13 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     }
   };
 
-  const rebuildMicTrack = useCallback((gainValue: number) => {
-    const raw = rawAudioTrackRef.current;
-    if (!raw || !localStreamRef.current) return;
-    try {
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
-      const ctx = audioCtxRef.current;
-      const src = ctx.createMediaStreamSource(new MediaStream([raw]));
-      const gain = ctx.createGain();
-      gain.gain.value = gainValue;
-      const dest = ctx.createMediaStreamDestination();
-      src.connect(gain).connect(dest);
-      const newTrack = dest.stream.getAudioTracks()[0];
-      const ls = localStreamRef.current;
-      ls.getAudioTracks().forEach((t) => { if (t !== raw) t.stop(); ls.removeTrack(t); });
-      ls.addTrack(newTrack);
-      peersRef.current.forEach((p) => {
-        p.pc.getSenders().forEach((s) => {
-          if (s.track?.kind === 'audio') void s.replaceTrack(newTrack);
-        });
-      });
-      setLocalStream(new MediaStream(ls.getTracks()));
-      if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
-    } catch (e) {
-      console.warn('mic gain failed', e);
-    }
-  }, []);
-
   useEffect(() => {
     if (!localStream) return;
-    rebuildMicTrack(micVolume);
+    // Fuori dal corpo dell'effetto: la ricostruzione aggiorna stati React.
+    const timer = setTimeout(() => void rebuildMicTrack(micVolume), 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [micVolume]);
+  }, [micVolume, micRetryTick]);
 
   // output volume
   useEffect(() => {
