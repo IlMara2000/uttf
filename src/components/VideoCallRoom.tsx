@@ -524,7 +524,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   };
 
   /** Catena gain del microfono: una sola implementazione per volume e cambio dispositivo. */
-  const rebuildMicTrack = useCallback(async (gainValue: number) => {
+  const rebuildMicTrack = useCallback((gainValue: number) => {
     const raw = rawAudioTrackRef.current;
     const ls = localStreamRef.current;
     if (!raw || !ls) return;
@@ -548,10 +548,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
       const ctx = audioCtxRef.current;
       // L'AudioContext può restare sospeso senza attivazione utente: in quel
-      // caso la traccia dest è "live" ma non produce audio. Provo a riprenderlo.
-      if (ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch {}
-      }
+      // caso la traccia dest è "live" ma non produce audio. Provo a riprenderlo,
+      // senza aspettare la promise: senza un gesto `resume()` può restare appesa
+      // e il controllo qui sotto non arriverebbe mai a fare da rete di sicurezza.
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
       if (ctx.state !== 'running') {
         // La traccia grezza esce lo stesso, senza regolazione del volume: meglio
         // così che mandare in chiamata un silenzio. Riprovo al primo gesto, che
@@ -598,7 +598,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       // rebuild mic gain chain with new track
       rawAudioTrackRef.current = newAudio;
       // defer to let localStreamRef be set first
-      setTimeout(() => void rebuildMicTrack(micVolume), 0);
+      setTimeout(() => rebuildMicTrack(micVolume), 0);
       // replace in peers
       if (oldStream) {
         peersRef.current.forEach((p) => {
@@ -625,10 +625,19 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   useEffect(() => {
     if (!localStream) return;
     // Fuori dal corpo dell'effetto: la ricostruzione aggiorna stati React.
-    const timer = setTimeout(() => void rebuildMicTrack(micVolume), 0);
+    const timer = setTimeout(() => rebuildMicTrack(micVolume), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [micVolume, micRetryTick]);
+
+  // Fuori dalla chiamata il retry non serve più: niente listener appeso.
+  useEffect(() => () => {
+    const retry = micRetryRef.current;
+    if (!retry) return;
+    document.removeEventListener('pointerdown', retry, true);
+    document.removeEventListener('keydown', retry, true);
+    micRetryRef.current = null;
+  }, []);
 
   // output volume
   useEffect(() => {
