@@ -1255,7 +1255,7 @@ test('Retention status exposes a failed last run to the staff banner', async () 
   assert.deepEqual(body.errors, ['reviews: timeout']);
   assert.equal(body.pruned, 3);
   assert.equal(body.alerts.join(','), 'webhook');
-  assert.equal(body.stale, false);
+  assert.equal('stale' in body, false, 'il vecchio giro non ha più un campo stale');
 });
 
 test('Retention status hides the banner when there is no usable trace', async () => {
@@ -1264,14 +1264,14 @@ test('Retention status hides the banner when there is no usable trace', async ()
   assert.equal(missingRes.status, 200);
   const missingBody = await missingRes.json();
   assert.equal(missingBody.outcome, null);
-  assert.equal(missingBody.stale, true);
+  assert.equal('stale' in missingBody, false);
 
   const unknown = statusRoute({ latest: JSON.stringify({ qualcosa: 'altro' }) });
   const unknownRes = await unknown.GET(new Request('https://local/x'));
   assert.equal(unknownRes.status, 200);
   const unknownBody = await unknownRes.json();
   assert.equal(unknownBody.outcome, null);
-  assert.equal(unknownBody.stale, true);
+  assert.equal('stale' in unknownBody, false);
 
   const corrupt = statusRoute({ latest: '{non json' });
   const corruptRes = await corrupt.GET(new Request('https://local/x'));
@@ -1342,7 +1342,7 @@ test('Retention status is reserved to staff', async () => {
   assert.equal(res.status, 403);
 });
 
-test('Retention status marks a run older than 36 hours as stale', async () => {
+test('Retention status never flags a missing nightly run to the staff banner', async () => {
   const old = new Date(Date.now() - 37 * 60 * 60 * 1000).toISOString();
   const api = statusRoute({
     latest: JSON.stringify({ outcome: 'ok', executedAt: old, mode: 'delete' }),
@@ -1351,10 +1351,10 @@ test('Retention status marks a run older than 36 hours as stale', async () => {
   const body = await res.json();
   assert.equal(res.status, 200);
   assert.equal(body.outcome, 'ok');
-  assert.equal(body.stale, true);
+  assert.equal('stale' in body, false, 'un giro vecchio non deve accendere nessun banner');
 });
 
-test('Retention status is not stale within 36 hours', async () => {
+test('Retention status keeps the deferred flag of a partial run', async () => {
   const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const api = statusRoute({
     latest: JSON.stringify({ outcome: 'ok', executedAt: recent, mode: 'delete', deferred: true }),
@@ -1362,7 +1362,6 @@ test('Retention status is not stale within 36 hours', async () => {
   const res = await api.GET(new Request('https://local/x'));
   const body = await res.json();
   assert.equal(res.status, 200);
-  assert.equal(body.stale, false);
   assert.equal(body.deferred, true, 'lo staff vede il giro fermato dal limite');
 });
 

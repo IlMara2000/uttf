@@ -17,11 +17,6 @@ import { FILES_AUDIT_TRACE_KEY } from '@/lib/files-audit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Il cron di retention gira una volta al giorno alle 03:00 UTC. Se l'ultima
-// traccia è più vecchia di 36 ore, il giro automatico probabilmente non è
-// partito: va segnalato anche senza un esito esplicito di errore.
-const STALE_AFTER_MS = 36 * 60 * 60 * 1000;
-
 // Il controllo allegati gira una volta a settimana: 8 giorni lasciano margine a
 // un'esecuzione saltata o in ritardo.
 const FILES_STALE_AFTER_MS = 8 * 24 * 60 * 60 * 1000;
@@ -137,7 +132,6 @@ export async function GET(request: Request) {
       // Il giro si è fermato al limite di lavoro: non è un guasto, ma senza
       // questo campo uno smaltimento lungo sembrerebbe un giro completo.
       deferred: trace?.deferred === true,
-      stale: isStale(executedAt, STALE_AFTER_MS),
       files: await readFilesAudit(client),
     },
     { headers },

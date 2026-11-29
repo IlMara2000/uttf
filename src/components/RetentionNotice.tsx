@@ -19,7 +19,6 @@ type Status = {
   executedAt: string | null;
   mode: string | null;
   errors: string[];
-  stale: boolean;
   deferred: boolean;
   files: FilesStatus | null;
 };
@@ -31,9 +30,10 @@ function when(value: string | null) {
 }
 
 /**
- * Avviso nell'area staff quando l'ultimo giro di conservazione dati è fallito,
- * non è partito da più di 36 ore o si è fermato al limite di lavoro, e quando
- * il controllo settimanale degli allegati trova orfani o mancanti.
+ * Avviso nell'area staff quando l'ultimo giro di conservazione dati è fallito
+ * o si è fermato al limite di lavoro, e quando il controllo settimanale degli
+ * allegati trova orfani o mancanti. Un giro che non è partito non mostra
+ * niente: l'assenza della traccia notturna non è un guasto da segnalare.
  *
  * Non dipende da Sentry né da webhook: legge `latest.json` e `files-audit.json`
  * tramite una route riservata allo staff. Errori di rete o traccia illeggibile
@@ -77,12 +77,9 @@ export default function RetentionNotice() {
 }
 
 function RetentionBanner({ status }: { status: Status }) {
-  const isStale = status.stale === true;
-  const isError = status.outcome === 'error';
-
-  // Giro fermato dal limite di lavoro: non è un errore, ma il lavoro non è
-  // finito e lo staff deve saperlo.
-  if (!isError && !isStale) {
+  // Nessun avviso per un giro mancante o vecchio: resta solo il guasto vero
+  // (`outcome === 'error'`) e il giro fermato dal limite di lavoro.
+  if (status.outcome !== 'error') {
     if (status.deferred !== true) return null;
     return (
       <div
@@ -101,12 +98,8 @@ function RetentionBanner({ status }: { status: Status }) {
     );
   }
 
-  const title = isError
-    ? 'Conservazione dati non riuscita'
-    : 'Nessun giro recente di conservazione dati';
-  const detail = isStale
-    ? `Ultimo giro: ${when(status.executedAt)}${status.mode ? ` (${status.mode})` : ''}. Il giro automatico delle 03:00 UTC potrebbe non essere partito.`
-    : `Ultimo giro: ${when(status.executedAt)}${status.mode ? ` (${status.mode})` : ''}. I dati scaduti potrebbero non essere stati cancellati.`;
+  const title = 'Conservazione dati non riuscita';
+  const detail = `Ultimo giro: ${when(status.executedAt)}${status.mode ? ` (${status.mode})` : ''}. I dati scaduti potrebbero non essere stati cancellati.`;
 
   return (
     <div
