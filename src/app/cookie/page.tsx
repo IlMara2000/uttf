@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CookiePreferences from "@/components/CookiePreferences";
 import PublicPageIntro from "@/components/PublicPageIntro";
 import { LEGAL_ENTITY } from "@/lib/legal-entity";
 
@@ -14,6 +15,13 @@ const technical = [
     purpose:
       "Mantengono la sessione autenticata dell'area staff, così l'operatore non deve reinserire le credenziali a ogni pagina. Non vengono creati per i visitatori non autenticati.",
     duration: "Durata della sessione e rinnovo del token; chiusura al logout",
+  },
+  {
+    name: "Memoria locale: preferenze sui contenuti di terze parti",
+    owner: "Prima parte — localStorage del browser",
+    purpose:
+      "Ricorda se hai scelto di caricare la mappa di Google e il player di YouTube, così la richiesta non si ripete a ogni visita. Non identifica la persona e non viene trasmessa ad altri.",
+    duration: "Fino al ripristino delle preferenze o alla cancellazione dei dati del sito",
   },
   {
     name: "Memoria locale: blocco temporaneo dei rinnovi di sessione",
@@ -53,11 +61,18 @@ export default function CookiePage() {
           </p>
           <p>
             Mappa di Google e video YouTube sono incorporati in modalità &ldquo;clic per
-            caricare&rdquo;: finché non premi il pulsante, il contenuto di terze parti non viene
-            caricato e nessun cookie di Google o YouTube viene installato. Le immagini di
-            Instagram sono semplici link al profilo, non embed.
+            caricare&rdquo;: finché non premi il pulsante (o non li consenti nelle preferenze),
+            il contenuto di terze parti non viene caricato e nessun cookie di Google o YouTube
+            viene installato. Le immagini di Instagram sono semplici link al profilo, non embed.
+          </p>
+          <p>
+            La scelta fatta su un contenuto di terze parti resta su questo dispositivo e non
+            viene inviata ai nostri server. Puoi rivederla o revocarla in qualsiasi momento
+            nelle <a href="#preferenze">preferenze</a> qui sotto.
           </p>
         </section>
+
+        <CookiePreferences />
 
         <section className="legal-section">
           <span className="eyebrow">01</span>
@@ -157,8 +172,9 @@ export default function CookiePage() {
           <h2>Modifiche e contatti</h2>
           <p>
             Se in futuro introdurremo strumenti di misurazione o funzionalità che richiedono il
-            consenso, aggiorneremo questa pagina e attiveremo un banner con opzioni granulari,
-            senza caricare gli strumenti prima del consenso. Per domande su cookie e dati
+            consenso, aggiorneremo questa pagina, estenderemo le preferenze qui sopra e
+            attiveremo un banner con opzioni granulari, senza caricare gli strumenti prima del
+            consenso. Per domande su cookie e dati
             personali scrivi a{" "}
             <a href={`mailto:${LEGAL_ENTITY.email}`}>{LEGAL_ENTITY.email}</a>.
           </p>

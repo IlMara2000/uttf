@@ -875,6 +875,33 @@
 .video-launch:hover > span:last-child {
   transform: rotate(-3deg);
 }
+/* Preferenze video negate: niente riquadro grande, solo la scelta e i due link. */
+.video-launch-declined > span:last-child {
+  flex-direction: column;
+  gap: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.video-launch-declined > span:last-child a,
+.video-launch-declined > span:last-child button {
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.video-launch-declined:hover > span:last-child {
+  transform: none;
+}
 .site-footer {
   padding-top: 55px;
 }

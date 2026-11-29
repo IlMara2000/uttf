@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import BookingPanel from '@/components/BookingPanel';
 import WeeklyHours from '@/components/WeeklyHours';
 import StaffBookingEditor from '@/components/StaffBookingEditor';
+import { useCookiePreferences, writeConsent } from '@/lib/cookie-consent';
 
 const destination = encodeURIComponent('Via dei Biancospini, 4, 20089 Rozzano MI, Italia');
 const directions = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
@@ -26,7 +27,15 @@ export default function VisitSection() {
   const [bookingOpen, setBookingOpen] = useState(false);
   // La mappa di Google è un contenuto di terze parti: la carichiamo solo dopo un
   // clic esplicito, così nessun cookie di Google viene impostato in automatico.
-  const [mapLoaded, setMapLoaded] = useState(false);
+  // La scelta resta sul dispositivo e si può revocare dalla pagina Cookie.
+  const preferences = useCookiePreferences();
+  const [manualLoad, setManualLoad] = useState(false);
+  const mapLoaded = manualLoad || preferences.maps === 'granted';
+
+  function loadMap() {
+    writeConsent('maps', 'granted');
+    setManualLoad(true);
+  }
 
   return (
     <section className="visit-stage" aria-labelledby="visit-title">
@@ -56,17 +65,31 @@ export default function VisitSection() {
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
             />
+          ) : preferences.maps === 'denied' ? (
+            <div className="visit-map-placeholder">
+              <p>
+                Hai scelto di non caricare contenuti di terze parti, quindi la mappa di
+                Google resta disattivata.
+              </p>
+              <button type="button" className="clay-button" onClick={() => setManualLoad(true)}>
+                Carica solo questa volta <ArrowUpRight size={17} />
+              </button>
+              <p>
+                Puoi riattivarla dalle{' '}
+                <a href="/cookie#preferenze">preferenze cookie</a>, oppure{" "}
+                <a href={directions} onClick={openDirections}>
+                  aprire le indicazioni
+                </a>
+                .
+              </p>
+            </div>
           ) : (
             <div className="visit-map-placeholder">
               <p>
                 La mappa è fornita da Google. Se la carichi, Google può ricevere il tuo
                 indirizzo IP e impostare cookie secondo la propria informativa.
               </p>
-              <button
-                type="button"
-                className="clay-button"
-                onClick={() => setMapLoaded(true)}
-              >
+              <button type="button" className="clay-button" onClick={loadMap}>
                 Carica la mappa <ArrowUpRight size={17} />
               </button>
               <p>
