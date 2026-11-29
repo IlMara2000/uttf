@@ -7,6 +7,10 @@
     {
       "path": "/api/maintenance/files-audit",
       "schedule": "0 4 * * 1"
+    },
+    {
+      "path": "/api/maintenance/drive-alert",
+      "schedule": "0 * * * *"
     }
   ]
 }

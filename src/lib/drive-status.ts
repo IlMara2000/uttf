@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DriveError, driveAgentUrl, fetchAgent } from '@/lib/drive-server';
+import { claimDriveAlert } from '@/lib/drive-alerts';
 import {
   sendMirrorStallEmail,
   sendAgentUnreachableEmail,
@@ -17,17 +18,6 @@ import {
  * aggiornare numeri e stato senza rigenerare le firme delle anteprime. */
 
 const AGENT_TIMEOUT_MS = 8000;
-
-// Allarmi via email: al massimo uno ogni 24 h per tipo, per non intasare lo staff.
-const ALERT_THROTTLE_MS = 24 * 60 * 60 * 1000;
-const lastAlertAt = new Map<string, number>();
-function canAlert(key: string) {
-  const now = Date.now();
-  const previous = lastAlertAt.get(key) ?? 0;
-  if (now - previous < ALERT_THROTTLE_MS) return false;
-  lastAlertAt.set(key, now);
-  return true;
-}
 
 type AgentMirror = {
   configured?: unknown;
@@ -114,6 +104,11 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
     error: local ? OFFLINE_LOCAL : OFFLINE_REMOTE,
   };
 
+  // Senza un indirizzo dell'agente questo ambiente non può proprio parlarci
+  // (tipico su Vercel senza tunnel): non è un guasto della copia, quindi non
+  // deve generare un'email di allarme ogni giorno.
+  if (!driveAgentUrl()) return offline;
+
   // Il Quick Tunnel ogni tanto perde una richiesta: un secondo tentativo evita
   // di mostrare "agente non raggiungibile" per un singolo intoppo.
   let response: Response | null = null;
@@ -125,14 +120,14 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
     }
   }
   if (!response) {
-    if (canAlert('agent-unreachable')) {
+    if (await claimDriveAlert('agent-unreachable')) {
       void sendAgentUnreachableEmail({ error: offline.error, local: offline.local });
     }
     return offline;
   }
 
   if (!response.ok) {
-    if (canAlert('agent-unreachable')) {
+    if (await claimDriveAlert('agent-unreachable')) {
       void sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local });
     }
     return { ...offline, error: `L'agente ha risposto ${response.status}.` };
@@ -140,14 +135,14 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
 
   const health = (await response.json().catch(() => null)) as AgentHealth | null;
   if (!health) {
-    if (canAlert('agent-unreachable')) {
+    if (await claimDriveAlert('agent-unreachable')) {
       void sendAgentUnreachableEmail({ error: 'risposta non valida', local });
     }
     return offline;
   }
 
   const backup = backupStatus(health);
-  if (backup.stallReason && canAlert(`mirror-stall:${backup.stallReason}`)) {
+  if (backup.stallReason && (await claimDriveAlert(`mirror-stall:${backup.stallReason}`))) {
     void sendMirrorStallEmail({
       reason: backup.stallReason,
       volume: backup.volume,
