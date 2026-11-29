@@ -800,7 +800,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   }, []);
 
   const hangUp = async () => {
-    // Ferma la registrazione e chiude i peer; l'overlay "Salvataggio chiamata…"
+    // Ferma la registrazione e chiude i peer; l'overlay "Chiusura chiamata…"
     // copre solo l'attesa dello stop, poi si esce dalla stanza.
     setSaving(true);
     let blob: Blob | null = null;
@@ -838,20 +838,21 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       router.push('/videochiamate');
     }
 
-    // save chat + video to notes
+    // Nota (chat + eventuale video) salvata dopo l'uscita: la lobby mostra
+    // l'esito quando la scrittura finisce.
     let noteUser: { id: string } | null = null;
     try {
-      const { data, error: authErr } = await supabase.auth.getUser();
+      const { data, error } = await supabase.auth.getUser();
       // `getUser` può fallire per rete o per il lock di gotrue: è una sessione
       // non verificabile, non una nota persa, e in lobby va detto così.
-      if (authErr) console.error('Save call note failed', authErr);
+      if (error) console.error('Save call note failed', error);
       noteUser = data.user;
     } catch (e) {
       console.error('Save call note failed', e);
     }
 
+    // Ospite senza account (o sessione non verificabile): la nota non si scrive.
     if (!noteUser) {
-      // Ospite senza account (o sessione non verificabile): la nota non si scrive.
       setCallNoteStatus('no-session');
       return;
     }
@@ -865,11 +866,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         if (!upErr) videoPath = `notes/${fileName}`;
       }
       const transcript = messages.map(m => `[${new Date(m.ts).toLocaleTimeString('it-IT')}] ${m.name}: ${m.text}`).join('\n');
-      const attachments = videoPath ? [videoPath] : [];
       const { error: noteErr } = await supabase.from('notes').insert([{
         title: `Videochiamata ${new Date().toLocaleString('it-IT')}`,
         content: transcript || '(nessun messaggio)',
-        attachments,
+        attachments: videoPath ? [videoPath] : [],
         user_id: noteUser.id,
         updated_at: new Date().toISOString(),
       }]);
