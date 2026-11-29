@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./management.css";
 import "./public-site.css";
 import "./public-street.css";
 import type { Metadata } from "next";

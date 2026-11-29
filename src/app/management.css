@@ -1,5 +1,10 @@
 /* Staff surfaces share the public palette while keeping operational controls clear. */
-.management-site {
+/* Palette leggibile condivisa dal gestionale e dalle superfici staff che non
+ * usano il suo layout (/drive, /riunioni). I grigi zinc sono schiariti perché
+ * i valori Tailwind di default, su fondo scuro, non arrivano a 4.5:1: zinc-600
+ * su zinc-950 è 2.57:1, zinc-500 è 4.12:1. Qui sono 6.47:1 e 7.93:1. */
+.management-site,
+.staff-surface {
   --color-zinc-950: #141414;
   --color-zinc-900: #222;
   --color-zinc-800: #424242;
@@ -14,13 +19,23 @@
   color-scheme: dark;
 }
 .management-site :where(section, article, aside, form, input, textarea, select, button, div[class*="rounded"]) { border-radius: 4px; }
-.management-site :where(input, textarea, select) { font-size: 16px; line-height: 1.5; }
+.management-site :where(input, textarea, select),
+.staff-surface :where(input, textarea, select) { font-size: 16px; line-height: 1.5; }
 .management-site :where(button, a, input, textarea, select):focus-visible { outline: 2px solid #ff914d; outline-offset: 4px; }
 .management-site :where(button, a) { touch-action: manipulation; }
-.management-site :where(button:disabled) { cursor: not-allowed; }
+.management-site :where(button:disabled),
+.staff-surface :where(button:disabled) { cursor: not-allowed; opacity: .55; }
 .management-site :where([class*="backdrop-blur"]) { backdrop-filter: none; }
 .management-site :where([class*="shadow-"]) { box-shadow: none; }
-.management-site :where([class*="text-[10px]"], [class*="text-[9px]"]) { font-size: 11px; letter-spacing: .06em; }
+/* Niente testo sotto gli 11px: 7-10px su un gestionale non si legge, né a
+ * schermo né sul telefono in laboratorio. `line-height` evita che le etichette
+ * su una riga sola si tocchino quando il carattere cresce. */
+.management-site :where([class*="text-[10px]"], [class*="text-[9px]"], [class*="text-[8px]"], [class*="text-[7px]"]),
+.staff-surface :where([class*="text-[10px]"], [class*="text-[9px]"], [class*="text-[8px]"], [class*="text-[7px]"]) {
+  font-size: 11px;
+  letter-spacing: .06em;
+  line-height: 1.4;
+}
 .management-site :where(h1, h2, h3) { font-style: normal; }
 .management-site .staff-header { background: #141414; border-bottom: 3px solid #ff914d; }
 .management-site .staff-header > div { min-height: 82px; }

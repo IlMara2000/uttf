@@ -1651,7 +1651,7 @@
 .lab-card-inactive .lab-photos a, .lab-card-inactive .lab-actions a { cursor: not-allowed; pointer-events: none; }
 .lab-card-inactive:hover { transform: none; }
 .lab-card-inactive .lab-edit { background: var(--paper, #fff); padding: 7px 9px; border: 1px solid var(--ink); }
-@media (max-width: 420px) { .lab-status-pixel { font-size: 10px; padding: 7px; gap: 7px; } .lab-status-signal { display: none; } }
+@media (max-width: 420px) { .lab-status-pixel { padding: 7px; gap: 7px; } .lab-status-signal { display: none; } }
 
 /* Photo-led posts with familiar Instagram reading and action layout. */
 .ig-post { min-width: 0; align-self: start; background: #fff; color: #171717; border: 1px solid #d9d9d9; border-radius: 7px; overflow: hidden; }
@@ -1693,6 +1693,7 @@
 .registration-form summary { cursor: pointer; font-weight: 600; }
 .registration-minor { border-left: 3px solid #ff914d; padding: 14px 20px; background: #fff4eb; }
 .registration-error { color: #a02121; }
+.registration-notice { background: #fff4eb; border-left: 3px solid #ff914d; padding: 12px 16px; line-height: 1.6; }
 .registration-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .registration-settings { border-top: 3px solid #ff914d; margin-top: 20px; padding-top: 20px; }
 .registration-settings h3 { margin: 24px 0 12px; font-weight: 700; }
@@ -1717,3 +1718,26 @@
   .lab-list[data-masonry="ready"] { grid-auto-rows: auto; gap: 24px; }
   .lab-list[data-masonry="ready"] > .lab-masonry-item { grid-row-end: auto !important; padding-bottom: 0; }
 }
+
+/* ── Micro-testo informativo ─────────────────────────────────────────────
+ * Le etichette che dicono qualcosa (handle, stato dei laboratori, ruoli,
+ * categorie, note, pulsanti) non scendono sotto gli 11px. Indici foto,
+ * timbro di edizione e contatori restano com'erano: sono decorazione.
+ * Mono, maiuscolo e spaziatura non cambiano, quindi il tono da poster resta. */
+/* Handle in evidenza, nome esteso sotto e più piccolo: come su Instagram. */
+.ig-account { font-size: 12px; }
+.ig-account span { font-size: 11px; color: #4a4a4a; }
+.lab-card .card-index { font-size: 11px; }
+.activity-card > .eyebrow,
+.footer-main .eyebrow { font-size: 11px; }
+.tags span { font-size: 11px; }
+.hero-copy > .eyebrow { font-size: 11px; }
+.hero-footnote { font-size: 10px; }
+.photo-caption,
+.factory-scene .photo-caption { font-size: 10px; line-height: 1.45; }
+.clay-button,
+.hero-actions .clay-button { font-size: 11px; }
+.site-topline { font-size: 10px; }
+.eyebrow { font-size: 11px; }
+.section-kicker { font-size: 11px; }
+.public-site .section-kicker > span:first-child { font-size: 11px; }

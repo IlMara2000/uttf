@@ -198,7 +198,7 @@ export default function OutputsPage() {
                     <button
                       onClick={() => handleDelete(post.id, post.image_url)}
                       disabled={deletingId === post.id}
-                      className="p-2 text-zinc-700 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all disabled:opacity-40"
+                      className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all disabled:opacity-40"
                     >
                       {deletingId === post.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                     </button>

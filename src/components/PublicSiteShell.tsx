@@ -28,6 +28,13 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/admin") ||
     pathname === "/login" ||
     pathname === "/videochiamate/accesso";
+  // Superfici staff fuori dal layout del gestionale: senza questa classe
+  // restano con i grigi Tailwind di default (zinc-600 su zinc-950 = 2.57:1) e
+  // con il testo da 7-10px, illeggibile sul telefono in laboratorio.
+  const isStaffSurface =
+    pathname.startsWith("/drive") ||
+    pathname.startsWith("/riunioni") ||
+    pathname.startsWith("/videochiamate");
   const menuOpen = menuPath === pathname;
 
   if ((pathname === "/bio" || pathname.startsWith("/bio/"))) return <div className="bio-surface">{children}</div>;
@@ -36,6 +43,13 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     return (
       <MotionConfig reducedMotion="user">
         <div className="management-site">{children}<MobileNav /></div>
+      </MotionConfig>
+    );
+
+  if (isStaffSurface)
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="staff-surface">{children}</div>
       </MotionConfig>
     );
 

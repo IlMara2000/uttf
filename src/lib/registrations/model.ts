@@ -196,14 +196,15 @@ export function validateAnswers(
     guardianDeclaration: v.guardianDeclaration === true,
   };
   const age = ageOn(a.birthDate);
-  if (
-    !a.firstName ||
-    !a.lastName ||
-    age < 0 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email) ||
-    !/^[+\d ()-]{6,40}$/.test(a.phone)
-  )
-    throw new Error("Controlla nome, cognome, data di nascita e recapiti.");
+  if (!a.firstName || !a.lastName) throw new Error("Indica nome e cognome.");
+  if (age < 0)
+    throw new Error(
+      "La data di nascita non è valida: indica una data completa, non nel futuro.",
+    );
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email))
+    throw new Error("Controlla l’indirizzo email.");
+  if (!/^[+\d ()./-]{6,40}$/.test(a.phone))
+    throw new Error("Controlla il numero di telefono.");
   if (!a.privacyRead || !a.participationAccepted)
     throw new Error(
       "Leggi l’informativa e conferma la richiesta di partecipazione.",
@@ -227,7 +228,7 @@ export function validateAnswers(
     a.pickupName = "";
     a.pickupPhone = "";
   }
-  if (a.pickupName && !/^[+\d ()-]{6,40}$/.test(a.pickupPhone))
+  if (a.pickupName && !/^[+\d ()./-]{6,40}$/.test(a.pickupPhone))
     throw new Error("Indica il recapito della persona delegata al ritiro.");
   if (!c.media.trim()) a.mediaConsent = false;
   const raw =

@@ -1214,7 +1214,7 @@
     line-height: 1.8;
   }
   .section-kicker > span:last-child {
-    max-width: 120px;
+    max-width: 150px;
   }
   .section-heading {
     flex-direction: column;

@@ -69,19 +69,19 @@
 .team-edit-button:hover { background: var(--orange); }
 .team-card-copy { flex: 1; display: flex; flex-direction: column; padding: 25px 25px 28px; overflow-wrap: anywhere; }
 .team-card-copy h2 { font-size: clamp(25px, 2.5vw, 32px); font-style: italic; line-height: 1.05; margin: 0 0 10px; }
-.team-role { font: 10px/1.6 var(--font-mono), monospace; text-transform: uppercase; letter-spacing: .06em; }
+.team-role { font: 11px/1.6 var(--font-mono), monospace; text-transform: uppercase; letter-spacing: .06em; }
 .team-card-copy > p { font-size: 14px; line-height: 1.8; color: var(--muted); margin: 22px 0 24px; white-space: pre-line; }
 .team-skills { border-top: 1px solid var(--ink); padding-top: 15px; margin-top: auto; }
-.team-skills > span { font: 9px var(--font-mono), monospace; letter-spacing: .08em; color: var(--muted); }
+.team-skills > span { font: 11px var(--font-mono), monospace; letter-spacing: .08em; color: var(--muted); }
 .team-skills ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; line-height: 1.65; }
 .team-skills li + li::before { content: '/'; color: var(--orange); margin-right: 8px; }
 .team-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
-.team-tags > span { font: 9px/1.5 var(--font-mono), monospace; padding: 5px 7px; border: 1px solid var(--ink); text-transform: uppercase; }
+.team-tags > span { font: 11px/1.5 var(--font-mono), monospace; padding: 5px 7px; border: 1px solid var(--ink); text-transform: uppercase; }
 .team-profile-link { align-self: flex-start; margin-top: 22px; font-size: 12px; }
 .team-card-edge { height: 5px; background: var(--orange); transform: scaleX(.18); transform-origin: left; transition: transform var(--motion-base, 320ms) var(--motion-ease); }
 .team-card-shell:hover .team-card-edge, .team-card-shell:focus-within .team-card-edge { transform: scaleX(1); }
 .team-add-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 28px; min-height: 560px; padding: 32px; text-align: left; color: var(--ink); background: transparent; border: 1px dashed var(--ink); cursor: pointer; transition: background var(--motion-base, 320ms), box-shadow var(--motion-base, 320ms), transform var(--motion-base, 320ms) var(--motion-ease); }
-.team-add-kicker { font: 10px var(--font-mono), monospace; letter-spacing: .08em; }
+.team-add-kicker { font: 11px var(--font-mono), monospace; letter-spacing: .08em; }
 .team-add-title { font-size: 30px; font-weight: 700; font-style: italic; text-transform: uppercase; line-height: 1.1; }
 .team-add-action { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; border-top: 1px solid currentColor; padding-top: 18px; width: 100%; }
 .team-add-card > svg { transition: transform var(--motion-base, 320ms) var(--motion-ease); }

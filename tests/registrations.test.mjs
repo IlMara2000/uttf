@@ -858,3 +858,28 @@ test("Seed writes to a remote host only with --production, never blocks localhos
     /non è un URL valido/,
   );
 });
+test("Invalid birth dates, emails and phones name the field to fix", () => {
+  const c = defaultConfig();
+  assert.throws(
+    () => validateAnswers({ ...base, birthDate: "2099-01-01" }, c),
+    /data di nascita/i,
+  );
+  assert.throws(
+    () => validateAnswers({ ...base, birthDate: "" }, c),
+    /data di nascita/i,
+  );
+  assert.throws(
+    () => validateAnswers({ ...base, email: "mario@localhost" }, c),
+    /email/i,
+  );
+  assert.throws(() => validateAnswers({ ...base, phone: "abc" }, c), /telefono/i);
+  assert.throws(
+    () => validateAnswers({ ...base, firstName: "   " }, c),
+    /nome/i,
+  );
+  // I recapiti italiani si scrivono spesso con la barra: non va rifiutata.
+  assert.equal(
+    validateAnswers({ ...base, phone: "+39 02/1234567" }, c).phone,
+    "+39 02/1234567",
+  );
+});

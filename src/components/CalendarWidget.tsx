@@ -225,7 +225,7 @@ export default function CalendarWidget() {
               key={i}
               onClick={() => setSelectedDate(day)}
               className={`relative min-h-[64px] min-w-0 cursor-pointer bg-zinc-950 p-1.5 transition-colors hover:bg-zinc-900/80 sm:min-h-[70px] sm:p-2
-                ${!isCurrentMonth ? 'opacity-20' : ''}
+                ${!isCurrentMonth ? 'opacity-45' : ''}
                 ${isSelected ? 'bg-zinc-900 ring-1 ring-inset ring-[#FF914D]/30' : ''}
               `}
             >

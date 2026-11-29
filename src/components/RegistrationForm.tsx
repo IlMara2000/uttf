@@ -9,6 +9,27 @@ import {
   type RegistrationAnswers,
 } from "@/lib/registrations/model";
 import type { LabCategory } from "@/app/labs/lab-data";
+/**
+ * `crypto.randomUUID` esiste solo in contesti sicuri (https o localhost): su
+ * un'anteprima aperta via http in rete locale l'id va comunque generato, e
+ * deve restare un uuid v4 perché l'API lo valida.
+ */
+function registrationId() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+      return crypto.randomUUID();
+  } catch {
+    // Contesto non sicuro: si prosegue con i byte casuali.
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function")
+    crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 export default function RegistrationForm({
   lab,
   ready,
@@ -35,18 +56,27 @@ export default function RegistrationForm({
     mediaConsent: false,
     guardianDeclaration: false,
   });
-  const [id] = useState(() => crypto.randomUUID());
+  const [id] = useState(registrationId);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [done, setDone] = useState("");
   const [website, setWebsite] = useState("");
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const age = ageOn(a.birthDate);
   const minor = age >= 0 && age < 18;
   const signed = minor || c.signedDocument;
   const set = (key: keyof RegistrationAnswers, value: unknown) => {
     setA((old) => ({ ...old, [key]: value }));
-    setFile(null);
+    setError("");
+    if (file) {
+      setFile(null);
+      setNotice(
+        "Il documento allegato è stato rimosso: i dati sono cambiati, scarica e firma il PDF aggiornato.",
+      );
+    }
   };
   async function pdf() {
     setError("");
@@ -111,6 +141,7 @@ export default function RegistrationForm({
       if (!response.ok) throw new Error(data.error || "Invio non riuscito.");
       setDone(data.reference);
       setFile(null);
+      setNotice("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invio non riuscito. Riprova.");
     } finally {
@@ -153,6 +184,7 @@ export default function RegistrationForm({
     type = "text",
     required = true,
     maxLength = 160,
+    attrs: { min?: string; max?: string } = {},
   ) => (
     <label key={key}>
       {label}
@@ -161,6 +193,8 @@ export default function RegistrationForm({
         type={type}
         required={required}
         maxLength={maxLength}
+        min={attrs.min}
+        max={attrs.max}
         value={String(a[key])}
         onChange={(e) => set(key, e.target.value)}
         autoComplete={
@@ -203,7 +237,10 @@ export default function RegistrationForm({
         <div className="registration-columns">
           {field("firstName", "Nome", "text", true, 80)}
           {field("lastName", "Cognome", "text", true, 80)}
-          {field("birthDate", "Data di nascita", "date")}
+          {field("birthDate", "Data di nascita", "date", true, 10, {
+            min: "1900-01-01",
+            max: today,
+          })}
         </div>
         {minor && (
           <div className="registration-minor">
@@ -383,6 +420,7 @@ export default function RegistrationForm({
                 } else {
                   setFile(f || null);
                   setError("");
+                  setNotice("");
                 }
               }}
             />
@@ -401,6 +439,11 @@ export default function RegistrationForm({
             onChange={(e) => setWebsite(e.target.value)}
           />
         </label>
+        {notice && (
+          <p role="status" className="registration-notice">
+            {notice}
+          </p>
+        )}
         {error && (
           <p role="alert" className="registration-error">
             {error}
