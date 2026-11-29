@@ -45,7 +45,13 @@ export type DriveBackupStatus = {
   mounted: boolean;
   pending: number;
   lastCopyAt: string | null;
+  /** Ultima scansione completa del disco (null con un agente vecchio). */
+  lastScanAt: string | null;
+  /** Da quando ci sono file in attesa: dice da quanto la coda è ferma. */
+  pendingSince: string | null;
   lastError: string | null;
+  /** Motivo per cui la copia è da considerare ferma, calcolato dall'agente. */
+  stallReason: string | null;
 };
 
 export type DriveAgentStatus = {

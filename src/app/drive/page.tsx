@@ -33,10 +33,10 @@ import { getStaffRole } from '@/lib/staff-access';
 import {
   formatDriveBytes,
   type DriveAsset,
-  type DriveBackupStatus,
   type DriveIndexPayload,
   type DriveStatusPayload,
 } from '@/lib/drive-model';
+import { backupView } from '@/lib/drive-backup';
 
 const TOOL =
   'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40';
@@ -89,40 +89,6 @@ async function requestDirectUploadUrl(token: string, name: string, folder: strin
   } catch {
     return null;
   }
-}
-
-/** Disco staccato prima dell'errore: un errore vecchio non deve sembrare un guasto attuale. */
-function backupView(backup: DriveBackupStatus) {
-  if (!backup.configured) {
-    return {
-      tone: 'border-zinc-800 bg-zinc-900/25 text-zinc-300',
-      dot: 'bg-zinc-500',
-      label: 'non configurata',
-      detail: 'Nessun disco di copia impostato per l’agente.',
-    };
-  }
-  if (!backup.mounted) {
-    return {
-      tone: 'border-amber-500/30 bg-amber-500/10 text-amber-200',
-      dot: 'bg-amber-400',
-      label: 'disco non collegato',
-      detail: `${backup.volume ?? 'Il disco di copia'} non è montato: la copia riparte da sola quando lo colleghi.`,
-    };
-  }
-  if (backup.lastError) {
-    return {
-      tone: 'border-red-500/30 bg-red-500/10 text-red-300',
-      dot: 'bg-red-400',
-      label: 'copie ferme',
-      detail: 'L’ultima copia è fallita: il dettaglio è qui sotto.',
-    };
-  }
-  return {
-    tone: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200',
-    dot: 'bg-emerald-400',
-    label: 'disco collegato',
-    detail: `Copia attiva su ${backup.volume ?? 'disco di copia'}.`,
-  };
 }
 
 export default function DrivePage() {

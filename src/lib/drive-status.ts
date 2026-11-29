@@ -20,7 +20,10 @@ type AgentMirror = {
   mounted?: unknown;
   pending?: unknown;
   lastCopyAt?: unknown;
+  lastScanAt?: unknown;
+  pendingSince?: unknown;
   lastError?: unknown;
+  stallReason?: unknown;
 };
 
 type AgentHealth = {
@@ -48,7 +51,10 @@ const backupOffline: DriveBackupStatus = {
   mounted: false,
   pending: 0,
   lastCopyAt: null,
+  lastScanAt: null,
+  pendingSince: null,
   lastError: null,
+  stallReason: null,
 };
 
 function backupStatus(health: AgentHealth | null): DriveBackupStatus {
@@ -60,7 +66,10 @@ function backupStatus(health: AgentHealth | null): DriveBackupStatus {
     mounted: mirror.mounted === true,
     pending: driveNumberOrNull(mirror.pending) ?? 0,
     lastCopyAt: textOrNull(mirror.lastCopyAt),
+    lastScanAt: textOrNull(mirror.lastScanAt),
+    pendingSince: textOrNull(mirror.pendingSince),
     lastError: textOrNull(mirror.lastError),
+    stallReason: textOrNull(mirror.stallReason),
   };
 }
 

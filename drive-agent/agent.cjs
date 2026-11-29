@@ -46,6 +46,7 @@
  */
 
 const http = require('node:http');
+const https = require('node:https');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
@@ -54,6 +55,7 @@ const crypto = require('node:crypto');
 const { Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { spawn } = require('node:child_process');
+const { mirrorStallReason } = require('./mirror-health.cjs');
 
 const MIB = 1024 * 1024;
 const MAX_FOLDER_DEPTH = 8;
@@ -72,6 +74,8 @@ const CONFIG = {
   mediaSecret: process.env.DRIVE_MEDIA_SECRET || '',
   // Origine autorizzata a chiamare l'agente dal browser (es. https://app.example).
   allowedOrigin: process.env.DRIVE_ALLOWED_ORIGIN || '',
+  // Webhook per gli allarmi (Slack, Discord o qualsiasi endpoint JSON).
+  alertWebhook: process.env.DRIVE_ALERT_WEBHOOK_URL || process.env.RETENTION_ALERT_WEBHOOK_URL || '',
 };
 
 for (const raw of process.argv.slice(2)) {
@@ -1028,7 +1032,18 @@ const MTIME_TOLERANCE_MS = 2000;
 
 /** File da copiare: un Set evita i duplicati senza scandire l'array. */
 const mirrorQueue = new Set();
-const mirror = { running: false, lastCopyAt: null, lastError: null };
+const mirror = {
+  running: false,
+  lastCopyAt: null,
+  // Ultima scansione completa: se non gira più l'allarme lo dice.
+  lastScanAt: null,
+  // Da quando c'è coda da copiare, non da quando la si è guardata.
+  pendingSince: null,
+  lastError: null,
+  lastErrorAt: null,
+  // Throttle dell'allarme: questo oggetto sparisce a ogni riavvio.
+  lastAlertAt: 0,
+};
 
 /** Cosa c'e' sul disco di copia: e' il manifest che permette confronto e ripristino. */
 const manifest = { files: [], updatedAt: null, loaded: false, changed: false };
@@ -1103,7 +1118,11 @@ function mirrorStatus() {
     pending: mirrorQueue.size,
     // Dopo un riavvio la data dell'ultima copia sopravvive nel manifest.
     lastCopyAt: mirror.lastCopyAt ?? manifest.updatedAt,
+    lastScanAt: mirror.lastScanAt,
+    pendingSince: mirror.pendingSince,
     lastError: mirror.lastError,
+    // Motivo per cui la copia va considerata ferma, oppure null.
+    stallReason: mirrorStallReason(mirrorHealthState()),
     manifest: { path: CONFIG.mirrorVolume ? manifestFile() : null, files: manifest.files.length },
   };
 }
@@ -1241,6 +1260,7 @@ async function copyToMirror(relPath) {
     rememberExisting(relPath, stat.size);
     scheduleManifest();
     mirror.lastError = null; // il disco risponde: l'errore precedente e' superato
+    mirror.lastErrorAt = null;
     return true;
   }
 
@@ -1269,6 +1289,7 @@ async function copyToMirror(relPath) {
     rememberCopy(relPath, stat.size, sha256);
     scheduleManifest();
     mirror.lastError = null;
+    mirror.lastErrorAt = null;
     log(`copia di sicurezza: ${relPath}`);
     return true;
   } catch (error) {
@@ -1277,6 +1298,7 @@ async function copyToMirror(relPath) {
       error.code === 'EFBIG'
         ? `${relPath}: il disco di copia (FAT32) non accetta file oltre 4 GB`
         : `${relPath}: ${error.message}`;
+    mirror.lastErrorAt = new Date().toISOString();
     log('ERRORE copia di sicurezza:', mirror.lastError);
     // Volume sparito: si ritenta. Per gli altri errori ritentare non serve.
     return mirrorMounted();
@@ -1333,6 +1355,90 @@ let lastPendingSignature = '';
 /** Riconciliazione periodica: indice del disco e, se c'e', copia di sicurezza.
  * Non e' un polling stretto: una traversata completa di due dischi costa, e i
  * file caricati dall'agente sono gia' accodati nell'istante dell'upload. */
+/* ── allarme copia di sicurezza ────────────────────────────────────────── */
+
+/** Stato minimo su cui decide `mirror-health.cjs`. */
+function mirrorHealthState() {
+  return {
+    configured: Boolean(CONFIG.mirrorVolume),
+    mounted: mirrorMounted(),
+    pending: mirrorQueue.size,
+    pendingSince: mirror.pendingSince,
+    lastError: mirror.lastError,
+    lastErrorAt: mirror.lastErrorAt,
+    lastScanAt: mirror.lastScanAt,
+  };
+}
+
+/** La coda che si svuota azzera `pendingSince`: così conta da quando i file
+ * aspettano, non da quando qualcuno ha guardato. */
+function trackPending() {
+  if (mirrorQueue.size > 0) {
+    if (!mirror.pendingSince) mirror.pendingSince = new Date().toISOString();
+  } else {
+    mirror.pendingSince = null;
+  }
+}
+
+/** Webhook JSON: `text` per Slack, `content` per Discord. Senza URL non fa
+ * rumore, ma il guasto resta nel log. */
+function postAlert(text) {
+  const url = CONFIG.alertWebhook;
+  if (!url) return Promise.resolve(false);
+  let target;
+  try {
+    target = new URL(url);
+  } catch {
+    log('allarme non inviato: il webhook non è un URL valido');
+    return Promise.resolve(false);
+  }
+  const body = JSON.stringify({ text, content: text });
+  const client = target.protocol === 'https:' ? https : http;
+  return new Promise((resolve) => {
+    const request = client.request(
+      target,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+        timeout: 10_000,
+      },
+      (response) => {
+        response.resume();
+        const ok = Boolean(response.statusCode && response.statusCode >= 200 && response.statusCode < 300);
+        if (!ok) log('allarme non recapitato: HTTP', response.statusCode);
+        resolve(ok);
+      },
+    );
+    request.on('error', (error) => {
+      log('allarme non recapitato:', error.message);
+      resolve(false);
+    });
+    request.on('timeout', () => request.destroy(new Error('timeout')));
+    request.end(body);
+  });
+}
+
+/** Un allarme al giorno al massimo: un backup fermo non deve diventare spam. */
+const MIRROR_ALERT_MS = 24 * 60 * 60 * 1000;
+
+async function checkMirrorHealth() {
+  trackPending();
+  const reason = mirrorStallReason(mirrorHealthState());
+  if (!reason) return;
+  const now = Date.now();
+  if (now - mirror.lastAlertAt < MIRROR_ALERT_MS) return;
+  mirror.lastAlertAt = now;
+  const text = [
+    'Copia di sicurezza del Drive ferma',
+    `motivo: ${reason}`,
+    `volume: ${CONFIG.mirrorVolume || 'non configurato'}`,
+    `ultima copia: ${mirror.lastCopyAt ?? manifest.updatedAt ?? 'mai'}`,
+    `file in coda: ${mirrorQueue.size}`,
+  ].join('\n');
+  log('ALLARME copia di sicurezza:', reason);
+  await postAlert(text);
+}
+
 async function reconcileDisk() {
   if (reconcileRun) return reconcileRun;
 
@@ -1360,6 +1466,7 @@ async function reconcileDisk() {
     for (const relPath of relPaths) queueMirror(relPath);
     await pumpMirror();
   })().finally(() => {
+    mirror.lastScanAt = new Date().toISOString();
     reconcileRun = null;
   });
 
@@ -1763,6 +1870,10 @@ server.headersTimeout = 60 * 1000;
     // arrivato con Finder o rsync deve comparire nel gestionale da solo.
     setTimeout(() => void reconcileDisk(), 10_000).unref();
     setInterval(() => void reconcileDisk(), DISK_RECONCILE_MS).unref();
+    // Allarme: un backup fermo deve farsi sentire anche se nessuno apre il
+    // gestionale. Primo controllo dopo 5 minuti, poi ogni ora.
+    setTimeout(() => void checkMirrorHealth(), 5 * 60 * 1000).unref();
+    setInterval(() => void checkMirrorHealth(), 60 * 60 * 1000).unref();
   });
 })();
 

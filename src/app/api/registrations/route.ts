@@ -16,6 +16,7 @@ import { authorizationPdf } from "@/lib/registrations/document";
 import { notoSansBytes } from "@/lib/registrations/font";
 import { waitingCutoff, waitingTooLong } from "@/lib/registrations/waiting";
 import { zipSync, strToU8 } from "fflate";
+import { sendRegistrationEmails } from "@/lib/email/server";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
 const uuid =
@@ -206,6 +207,19 @@ export async function POST(request: Request) {
       .select("id")
       .single();
     if (finishError || !finished) throw finishError;
+    // La richiesta è salvata: la ricevuta e l'avviso allo staff non possono
+    // farla fallire, quindi l'invio non lancia mai (e senza credenziali tace).
+    await sendRegistrationEmails({
+      origin: new URL(request.url).origin,
+      reference: id,
+      labTitle: lab.title,
+      schedule: c.schedule,
+      location: c.location,
+      fee: c.fee,
+      slug: p.slug,
+      answers: a,
+      documentAttached: Boolean(signed),
+    });
     return NextResponse.json({ success: true, reference: id }, { headers });
   } catch {
     if (reserved) {

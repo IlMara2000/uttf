@@ -395,6 +395,9 @@ function intake({ uploadFails = false, staff = false, list = [], countError = fa
       // Il font arriva da public/fonts via fetch: qui il PDF e' gia' finto.
       notoSansBytes: async () => new Uint8Array([0, 1, 2, 3]),
     },
+    // L'invio email non fa parte di questo test: si verifica solo che la
+    // richiesta riesca anche quando l'invio non fa nulla.
+    "@/lib/email/server": { sendRegistrationEmails: async () => {} },
     "@/lib/registrations/server": {
       registrationAdmin: () => client,
       requireRegistrationStaff: async () => {
