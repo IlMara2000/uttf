@@ -1,0 +1,47 @@
+name: Nota lobby
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  nota-lobby:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # URL finto: serve solo a costruire il cookie di sessione dello staff.
+      NEXT_PUBLIC_SUPABASE_URL: https://test.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Avvia il server
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3000 > /tmp/next-server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/videochiamate; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server non pronto su 127.0.0.1:3000"
+          cat /tmp/next-server.log
+          exit 1
+
+      - name: Esito della nota in lobby
+        run: npm run test:nota-lobby -- --base-url=http://127.0.0.1:3000
+
+      - name: Log del server
+        if: failure()
+        run: cat /tmp/next-server.log
