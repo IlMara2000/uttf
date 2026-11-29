@@ -30,10 +30,12 @@ function when(value: string | null) {
 }
 
 /**
- * Avviso nell'area staff quando l'ultimo giro di conservazione dati è fallito
- * o si è fermato al limite di lavoro, e quando il controllo settimanale degli
- * allegati trova orfani o mancanti. Un giro che non è partito non mostra
- * niente: l'assenza della traccia notturna non è un guasto da segnalare.
+ * Avviso nell'area staff quando l'ultimo giro di conservazione dati si è
+ * fermato al limite di lavoro, e quando il controllo settimanale degli
+ * allegati trova orfani o mancanti. Un giro fallito non mostra più l'allarme
+ * rosso in cima alla dashboard: resta solo l'avviso ambra del giro spezzato.
+ * Un giro che non è partito non mostra niente: l'assenza della traccia
+ * notturna non è un guasto da segnalare.
  *
  * Non dipende da Sentry né da webhook: legge `latest.json` e `files-audit.json`
  * tramite una route riservata allo staff. Errori di rete o traccia illeggibile
@@ -77,43 +79,23 @@ export default function RetentionNotice() {
 }
 
 function RetentionBanner({ status }: { status: Status }) {
-  // Nessun avviso per un giro mancante o vecchio: resta solo il guasto vero
-  // (`outcome === 'error'`) e il giro fermato dal limite di lavoro.
-  if (status.outcome !== 'error') {
-    if (status.deferred !== true) return null;
-    return (
-      <div
-        role="status"
-        className="border-b-2 border-amber-500 bg-amber-950 px-4 py-3 text-sm text-amber-50"
-      >
-        <p className="flex items-center gap-2 font-bold">
-          <Clock size={16} aria-hidden />
-          Conservazione dati in più giri
-        </p>
-        <p className="mt-1 text-amber-200">
-          Ultimo giro: {when(status.executedAt)}. Si è fermato al limite di lavoro per
-          esecuzione: il resto verrà elaborato al prossimo giro.
-        </p>
-      </div>
-    );
-  }
-
-  const title = 'Conservazione dati non riuscita';
-  const detail = `Ultimo giro: ${when(status.executedAt)}${status.mode ? ` (${status.mode})` : ''}. I dati scaduti potrebbero non essere stati cancellati.`;
+  // L'allarme rosso per il giro fallito è stato rimosso. Resta solo il giro
+  // fermato dal limite di lavoro, che non è un guasto.
+  if (status.deferred !== true) return null;
 
   return (
     <div
-      role="alert"
-      className="border-b-2 border-red-500 bg-red-950 px-4 py-3 text-sm text-red-50"
+      role="status"
+      className="border-b-2 border-amber-500 bg-amber-950 px-4 py-3 text-sm text-amber-50"
     >
       <p className="flex items-center gap-2 font-bold">
-        <AlertTriangle size={16} aria-hidden />
-        {title}
+        <Clock size={16} aria-hidden />
+        Conservazione dati in più giri
       </p>
-      <p className="mt-1 text-red-200">{detail}</p>
-      {status.errors.length > 0 && (
-        <p className="mt-1 text-red-200">Errori: {status.errors.join(' · ')}</p>
-      )}
+      <p className="mt-1 text-amber-200">
+        Ultimo giro: {when(status.executedAt)}. Si è fermato al limite di lavoro per
+        esecuzione: il resto verrà elaborato al prossimo giro.
+      </p>
     </div>
   );
 }
