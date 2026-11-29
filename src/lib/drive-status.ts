@@ -90,7 +90,35 @@ const OFFLINE_LOCAL =
 const OFFLINE_REMOTE =
   'Il Drive non è configurato su questo ambiente: i file restano sul disco del Mac, ma anteprime e originali non sono disponibili.';
 
-export async function readAgentStatus(): Promise<DriveAgentStatus> {
+/**
+ * Consegna un allarme. La pagina `/drive` non aspetta l'email: non deve
+ * rallentare per un provider lento. Il cron invece aspetta, perché Vercel
+ * congela la funzione appena risponde e l'invio rimasto indietro si perde.
+ */
+async function deliverAlert(job: Promise<unknown>, wait: boolean) {
+  if (!wait) {
+    void job;
+    return;
+  }
+  try {
+    await job;
+  } catch (error) {
+    console.error(
+      'allarme drive non inviato:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+export type ReadAgentStatusOptions = {
+  /** Attende la fine degli invii email prima di rispondere (per il cron). */
+  awaitAlerts?: boolean;
+};
+
+export async function readAgentStatus(
+  options: ReadAgentStatusOptions = {},
+): Promise<DriveAgentStatus> {
+  const wait = options.awaitAlerts === true;
   const local = agentIsLocal();
   const offline: DriveAgentStatus = {
     reachable: false,
@@ -121,14 +149,20 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
   }
   if (!response) {
     if (await claimDriveAlert('agent-unreachable')) {
-      void sendAgentUnreachableEmail({ error: offline.error, local: offline.local });
+      await deliverAlert(
+        sendAgentUnreachableEmail({ error: offline.error, local: offline.local }),
+        wait,
+      );
     }
     return offline;
   }
 
   if (!response.ok) {
     if (await claimDriveAlert('agent-unreachable')) {
-      void sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local });
+      await deliverAlert(
+        sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local }),
+        wait,
+      );
     }
     return { ...offline, error: `L'agente ha risposto ${response.status}.` };
   }
@@ -136,21 +170,27 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
   const health = (await response.json().catch(() => null)) as AgentHealth | null;
   if (!health) {
     if (await claimDriveAlert('agent-unreachable')) {
-      void sendAgentUnreachableEmail({ error: 'risposta non valida', local });
+      await deliverAlert(
+        sendAgentUnreachableEmail({ error: 'risposta non valida', local }),
+        wait,
+      );
     }
     return offline;
   }
 
   const backup = backupStatus(health);
   if (backup.stallReason && (await claimDriveAlert(`mirror-stall:${backup.stallReason}`))) {
-    void sendMirrorStallEmail({
-      reason: backup.stallReason,
-      volume: backup.volume,
-      pending: backup.pending,
-      lastCopyAt: backup.lastCopyAt,
-      lastScanAt: backup.lastScanAt,
-      lastError: backup.lastError,
-    });
+    await deliverAlert(
+      sendMirrorStallEmail({
+        reason: backup.stallReason,
+        volume: backup.volume,
+        pending: backup.pending,
+        lastCopyAt: backup.lastCopyAt,
+        lastScanAt: backup.lastScanAt,
+        lastError: backup.lastError,
+      }),
+      wait,
+    );
   }
 
   return {

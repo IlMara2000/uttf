@@ -3,18 +3,24 @@ import { isMaintenanceAuthorized, maintenanceToken } from '@/lib/maintenance-aut
 import { readAgentStatus } from '@/lib/drive-status';
 
 /**
- * Controllo orario della copia sul Drive.
+ * Controllo giornaliero della copia sul Drive.
  *
  * L'allarme della copia ferma non può partire dall'agente: se è bloccato non
  * manda né webhook né heartbeat. E la stessa email inviata da `/drive` arriva
- * solo se qualcuno apre la pagina. Questo job chiede lo stato all'agente a
- * intervalli regolari, così `readAgentStatus()` invia l'avviso allo staff
- * anche quando nessuno sta guardando il gestionale.
+ * solo se qualcuno apre la pagina. Questo job chiede lo stato all'agente una
+ * volta al giorno, così `readAgentStatus()` invia l'avviso allo staff anche
+ * quando nessuno sta guardando il gestionale.
+ *
+ * Il cron di Vercel può girare una volta al giorno su Hobby: un orario farebbe
+ * fallire il deploy. Il job resta separato dalla retention perché il numero di
+ * cron per progetto (100 su ogni piano) non è più un limite.
  *
  * Stessa autenticazione delle altre route di manutenzione
  * (`Authorization: Bearer` con `CRON_SECRET` o `RETENTION_TOKEN`), GET e POST.
  * Il throttle di 24 h per tipo di allarme resta in `readAgentStatus()` ed è
  * condiviso tra le istanze (tabella `drive_alert_state`).
+ * `awaitAlerts` fa finire l'invio prima della risposta: Vercel congela la
+ * funzione appena risponde, e un invio lasciato indietro andrebbe perso.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,7 +43,7 @@ async function handle(request: Request) {
     );
   }
 
-  const agent = await readAgentStatus();
+  const agent = await readAgentStatus({ awaitAlerts: true });
   const payload = {
     reachable: agent.reachable,
     stallReason: agent.backup.stallReason,

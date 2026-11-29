@@ -43,8 +43,8 @@ function route({ status = null } = {}) {
       },
       '@/lib/maintenance-auth': auth,
       '@/lib/drive-status': {
-        readAgentStatus: async () => {
-          calls.push(1);
+        readAgentStatus: async options => {
+          calls.push(options);
           return (
             status ?? {
               reachable: true,
@@ -114,6 +114,7 @@ test('Drive alert: il cron chiede lo stato e riporta la copia ferma', async () =
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.equal(calls.length, 1);
+  assert.equal(calls[0].awaitAlerts, true);
   assert.equal(body.reachable, true);
   assert.equal(body.stallReason, 'coda ferma da 9 ore');
 });
@@ -149,4 +150,72 @@ test('Drive alert: agente irraggiungibile riporta l’errore', async () => {
   assert.equal(res.status, 200);
   assert.equal(body.reachable, false);
   assert.equal(body.error, 'Il Drive non è configurato su questo ambiente.');
+});
+
+/** Carica `drive-status` con agente irraggiungibile e invio email controllato
+ * dal test, per vedere se lo stato aspetta o no la fine dell'invio. */
+function statusModule(send) {
+  return load(
+    'src/lib/drive-status.ts',
+    {
+      'server-only': {},
+      '@/lib/drive-server': {
+        DriveError: class DriveError extends Error {},
+        driveAgentUrl: () => 'http://127.0.0.1:7777',
+        fetchAgent: async () => null,
+      },
+      '@/lib/drive-alerts': { claimDriveAlert: async () => true },
+      '@/lib/email/server': {
+        sendAgentUnreachableEmail: send,
+        sendMirrorStallEmail: send,
+      },
+      '@/lib/drive-model': {
+        driveNumberOrNull: value => (typeof value === 'number' ? value : null),
+      },
+    },
+    { process, Promise },
+  );
+}
+
+test('Drive alert: il cron aspetta la fine dell’email prima di rispondere', async () => {
+  const order = [];
+  let release;
+  const pending = new Promise(resolve => {
+    release = resolve;
+  });
+  const api = statusModule(async () => {
+    order.push('email');
+    await pending;
+    order.push('email-fine');
+    return { sent: true };
+  });
+
+  const status = api.readAgentStatus({ awaitAlerts: true }).then(() => order.push('stato'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(order, ['email']);
+
+  release();
+  await status;
+  assert.deepEqual(order, ['email', 'email-fine', 'stato']);
+});
+
+test('Drive alert: /drive non aspetta l’email e non rallenta la pagina', async () => {
+  const order = [];
+  let release;
+  const pending = new Promise(resolve => {
+    release = resolve;
+  });
+  const api = statusModule(async () => {
+    order.push('email');
+    await pending;
+    order.push('email-fine');
+    return { sent: true };
+  });
+
+  await api.readAgentStatus();
+  assert.deepEqual(order, ['email']);
+
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(order, ['email', 'email-fine']);
 });
