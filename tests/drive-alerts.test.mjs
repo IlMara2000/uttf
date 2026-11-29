@@ -31,15 +31,22 @@ function load(file, mocks = {}, globals = {}) {
   return exports;
 }
 
-function moduleWith({ rpc = null, client = null } = {}) {
+function moduleWith({ rpc = null, rows = null, client = null } = {}) {
   const calls = [];
   const createClient = () => {
-    if (!client && !rpc) throw new Error('client non atteso');
+    if (!client && !rpc && !rows) throw new Error('client non atteso');
     return {
       rpc: async (name, args) => {
         calls.push({ name, args });
         return rpc ? rpc(name, args) : { data: null, error: { message: 'non usato' } };
       },
+      from: () => ({
+        select: () => ({
+          order: () => ({
+            limit: async () => ({ data: rows, error: null }),
+          }),
+        }),
+      }),
     };
   };
   const mod = load(
@@ -133,6 +140,110 @@ test('database in errore: si ripiega in memoria invece di bloccare l’invio', a
     assert.equal(await mod.claimDriveAlert('mirror-stall:errore'), true);
     assert.equal(await mod.claimDriveAlert('mirror-stall:errore'), false);
     assert.equal(calls.length, 2);
+  } finally {
+    restore();
+  }
+});
+
+test('un invio riuscito chiude la finestra e registra l’esito', async () => {
+  const restore = withEnv({
+    NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service',
+  });
+  try {
+    const { mod, calls } = moduleWith({ rpc: async () => ({ data: true, error: null }) });
+    await mod.confirmDriveAlert('agent-unreachable', { sent: true });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].name, 'confirm_drive_alert');
+    assert.equal(calls[0].args.p_key, 'agent-unreachable');
+    assert.equal(calls[0].args.p_sent, true);
+    assert.equal(calls[0].args.p_error, null);
+  } finally {
+    restore();
+  }
+});
+
+test('un invio fallito registra l’errore e lascia la finestra aperta', async () => {
+  const restore = withEnv({
+    NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service',
+  });
+  try {
+    const { mod, calls } = moduleWith({ rpc: async () => ({ data: true, error: null }) });
+    await mod.confirmDriveAlert('agent-unreachable', { sent: false, error: 'HTTP 500' });
+    assert.equal(calls[0].name, 'confirm_drive_alert');
+    assert.equal(calls[0].args.p_sent, false);
+    assert.equal(calls[0].args.p_error, 'HTTP 500');
+  } finally {
+    restore();
+  }
+});
+
+test('senza database un invio fallito libera il ripiego in memoria', async () => {
+  const restore = withEnv({
+    NEXT_PUBLIC_SUPABASE_URL: undefined,
+    SUPABASE_SERVICE_ROLE_KEY: undefined,
+  });
+  try {
+    const { mod } = moduleWith();
+    assert.equal(await mod.claimDriveAlert('agent-unreachable'), true);
+    await mod.confirmDriveAlert('agent-unreachable', { sent: false, error: 'HTTP 500' });
+    assert.equal(await mod.claimDriveAlert('agent-unreachable'), true);
+
+    await mod.confirmDriveAlert('agent-unreachable', { sent: true });
+    assert.equal(await mod.claimDriveAlert('agent-unreachable'), false);
+  } finally {
+    restore();
+  }
+});
+
+test('legge l’ultimo allarme con motivo, ora ed esito', async () => {
+  const restore = withEnv({
+    NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service',
+  });
+  try {
+    const { mod } = moduleWith({
+      rows: [
+        {
+          key: 'mirror-stall:coda ferma da 9 ore',
+          last_attempt_at: '2026-11-29T05:10:00.000Z',
+          last_result: 'failed',
+          last_error: 'HTTP 500',
+        },
+      ],
+    });
+    const alert = await mod.readDriveAlertState();
+    assert.equal(alert.key, 'mirror-stall:coda ferma da 9 ore');
+    assert.equal(alert.reason, 'Copia ferma: coda ferma da 9 ore');
+    assert.equal(alert.attemptedAt, '2026-11-29T05:10:00.000Z');
+    assert.equal(alert.outcome, 'failed');
+    assert.equal(alert.error, 'HTTP 500');
+  } finally {
+    restore();
+  }
+});
+
+test('un tentativo senza esito viene mostrato come in corso', async () => {
+  const restore = withEnv({
+    NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'service',
+  });
+  try {
+    const { mod } = moduleWith({
+      rows: [
+        {
+          key: 'agent-unreachable',
+          last_attempt_at: '2026-11-29T05:10:00.000Z',
+          last_result: null,
+          last_error: null,
+        },
+      ],
+    });
+    const alert = await mod.readDriveAlertState();
+    assert.equal(alert.reason, 'Agente non raggiungibile');
+    assert.equal(alert.outcome, 'pending');
+    assert.equal(alert.error, null);
   } finally {
     restore();
   }

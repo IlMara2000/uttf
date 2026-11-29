@@ -67,12 +67,27 @@ export type DriveAgentStatus = {
   error: string | null;
 };
 
+/** Esito dell'ultimo allarme email del Drive, mostrato in /drive. */
+export type DriveAlertOutcome = 'sent' | 'failed' | 'pending';
+
+export type DriveAlertState = {
+  key: string;
+  /** Motivo leggibile: «Agente non raggiungibile», «Copia ferma: …». */
+  reason: string;
+  /** ISO dell'ultimo tentativo di invio. */
+  attemptedAt: string;
+  outcome: DriveAlertOutcome;
+  /** Errore del provider o configurazione mancante, con esito `failed`. */
+  error: string | null;
+};
+
 /** Stato senza asset: gli URL firmati restano quelli gia' caricati dalla pagina. */
 export type DriveStatusPayload = {
   folders: DriveFolderSummary[];
   totals: { assets: number; bytes: number };
   agent: DriveAgentStatus;
   syncedAt: string | null;
+  alert: DriveAlertState | null;
 };
 
 export type DriveIndexPayload = DriveStatusPayload & {

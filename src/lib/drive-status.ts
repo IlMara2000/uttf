@@ -1,10 +1,11 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DriveError, driveAgentUrl, fetchAgent } from '@/lib/drive-server';
-import { claimDriveAlert } from '@/lib/drive-alerts';
+import { claimDriveAlert, confirmDriveAlert } from '@/lib/drive-alerts';
 import {
   sendMirrorStallEmail,
   sendAgentUnreachableEmail,
+  type SendResult,
 } from '@/lib/email/server';
 import {
   driveNumberOrNull,
@@ -91,23 +92,31 @@ const OFFLINE_REMOTE =
   'Il Drive non è configurato su questo ambiente: i file restano sul disco del Mac, ma anteprime e originali non sono disponibili.';
 
 /**
- * Consegna un allarme. La pagina `/drive` non aspetta l'email: non deve
- * rallentare per un provider lento. Il cron invece aspetta, perché Vercel
- * congela la funzione appena risponde e l'invio rimasto indietro si perde.
+ * Consegna un allarme e registra l'esito della prenotazione. La pagina
+ * `/drive` non aspetta l'email, per non rallentare su un provider lento; il
+ * cron aspetta, perché Vercel congela la funzione appena risponde e l'invio
+ * rimasto indietro si perderebbe.
  */
-async function deliverAlert(job: Promise<unknown>, wait: boolean) {
-  if (!wait) {
-    void job;
-    return;
-  }
-  try {
-    await job;
-  } catch (error) {
-    console.error(
-      'allarme drive non inviato:',
-      error instanceof Error ? error.message : error,
-    );
-  }
+async function deliverAlert(key: string, job: Promise<SendResult>, wait: boolean) {
+  const delivery = (async () => {
+    try {
+      const result = await job;
+      await confirmDriveAlert(key, result);
+      if (!result.sent) {
+        console.error(
+          `allarme drive non inviato (${key}):`,
+          result.error ?? 'errore sconosciuto',
+        );
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'errore sconosciuto';
+      await confirmDriveAlert(key, { sent: false, error: message });
+      console.error(`allarme drive non inviato (${key}):`, message);
+    }
+  })();
+
+  if (wait) await delivery;
+  else void delivery;
 }
 
 export type ReadAgentStatusOptions = {
@@ -150,6 +159,7 @@ export async function readAgentStatus(
   if (!response) {
     if (await claimDriveAlert('agent-unreachable')) {
       await deliverAlert(
+        'agent-unreachable',
         sendAgentUnreachableEmail({ error: offline.error, local: offline.local }),
         wait,
       );
@@ -160,6 +170,7 @@ export async function readAgentStatus(
   if (!response.ok) {
     if (await claimDriveAlert('agent-unreachable')) {
       await deliverAlert(
+        'agent-unreachable',
         sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local }),
         wait,
       );
@@ -171,6 +182,7 @@ export async function readAgentStatus(
   if (!health) {
     if (await claimDriveAlert('agent-unreachable')) {
       await deliverAlert(
+        'agent-unreachable',
         sendAgentUnreachableEmail({ error: 'risposta non valida', local }),
         wait,
       );
@@ -181,6 +193,7 @@ export async function readAgentStatus(
   const backup = backupStatus(health);
   if (backup.stallReason && (await claimDriveAlert(`mirror-stall:${backup.stallReason}`))) {
     await deliverAlert(
+      `mirror-stall:${backup.stallReason}`,
       sendMirrorStallEmail({
         reason: backup.stallReason,
         volume: backup.volume,

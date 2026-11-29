@@ -155,7 +155,8 @@ test('Drive alert: agente irraggiungibile riporta l’errore', async () => {
 /** Carica `drive-status` con agente irraggiungibile e invio email controllato
  * dal test, per vedere se lo stato aspetta o no la fine dell'invio. */
 function statusModule(send) {
-  return load(
+  const confirms = [];
+  const api = load(
     'src/lib/drive-status.ts',
     {
       'server-only': {},
@@ -164,7 +165,10 @@ function statusModule(send) {
         driveAgentUrl: () => 'http://127.0.0.1:7777',
         fetchAgent: async () => null,
       },
-      '@/lib/drive-alerts': { claimDriveAlert: async () => true },
+      '@/lib/drive-alerts': {
+        claimDriveAlert: async () => true,
+        confirmDriveAlert: async (key, result) => confirms.push({ key, ...result }),
+      },
       '@/lib/email/server': {
         sendAgentUnreachableEmail: send,
         sendMirrorStallEmail: send,
@@ -175,6 +179,7 @@ function statusModule(send) {
     },
     { process, Promise },
   );
+  return { api, confirms };
 }
 
 test('Drive alert: il cron aspetta la fine dell’email prima di rispondere', async () => {
@@ -183,7 +188,7 @@ test('Drive alert: il cron aspetta la fine dell’email prima di rispondere', as
   const pending = new Promise(resolve => {
     release = resolve;
   });
-  const api = statusModule(async () => {
+  const { api } = statusModule(async () => {
     order.push('email');
     await pending;
     order.push('email-fine');
@@ -205,7 +210,7 @@ test('Drive alert: /drive non aspetta l’email e non rallenta la pagina', async
   const pending = new Promise(resolve => {
     release = resolve;
   });
-  const api = statusModule(async () => {
+  const { api } = statusModule(async () => {
     order.push('email');
     await pending;
     order.push('email-fine');
@@ -218,4 +223,15 @@ test('Drive alert: /drive non aspetta l’email e non rallenta la pagina', async
   release();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(order, ['email', 'email-fine']);
+});
+
+test('Drive alert: un invio fallito viene registrato senza chiudere la finestra', async () => {
+  const { api, confirms } = statusModule(async () => ({ sent: false, error: 'HTTP 500' }));
+
+  await api.readAgentStatus({ awaitAlerts: true });
+
+  assert.equal(confirms.length, 1);
+  assert.equal(confirms[0].key, 'agent-unreachable');
+  assert.equal(confirms[0].sent, false);
+  assert.equal(confirms[0].error, 'HTTP 500');
 });

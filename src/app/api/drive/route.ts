@@ -8,6 +8,7 @@ import {
   signDriveMedia,
 } from '@/lib/drive-server';
 import { readAgentStatus, readFolders, readIndexSummary } from '@/lib/drive-status';
+import { readDriveAlertState } from '@/lib/drive-alerts';
 import {
   driveNumberOrNull,
   type DriveAsset,
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
   try {
     const { client } = await requireDriveStaff(request);
 
-    const [assetsResult, tagsResult, agent, folders, index] = await Promise.all([
+    const [assetsResult, tagsResult, agent, folders, index, alert] = await Promise.all([
       client
         .from('drive_assets')
         .select(
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
       readAgentStatus(),
       readFolders(client),
       readIndexSummary(client),
+      readDriveAlertState(),
     ]);
 
     if (assetsResult.error) {
@@ -115,6 +117,7 @@ export async function GET(request: Request) {
       totals: index.totals,
       agent,
       syncedAt: index.syncedAt,
+      alert,
     };
 
     return NextResponse.json(payload, { headers });

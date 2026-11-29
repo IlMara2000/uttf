@@ -1,14 +1,19 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import type { DriveAlertState, DriveAlertOutcome } from '@/lib/drive-model';
 
 /**
- * Throttle degli allarmi email del Drive.
+ * Throttle e stato degli allarmi email del Drive.
  *
  * Deve vivere fuori dal processo: su Vercel ogni istanza ha la sua memoria, e
  * un allarme che resta acceso (copia ferma, agente irraggiungibile) finirebbe
  * per arrivare allo staff una volta per istanza a ogni giro del cron. Lo stato
  * sta quindi in `drive_alert_state`, dove `claim_drive_alert` prenota l'invio
  * in modo atomico.
+ *
+ * La finestra si chiude solo su un invio riuscito: se il provider risponde
+ * male, `confirm_drive_alert` registra l'errore senza spostare `last_sent_at`,
+ * così il controllo successivo può riprovare invece di aspettare un giorno.
  *
  * Se il database non è configurato o non risponde si ripiega sulla vecchia Map
  * in memoria: meglio un limite imperfetto che nessun limite, e l'invio non si
@@ -40,7 +45,8 @@ function serviceClient() {
 }
 
 /** true se questo allarme può partire adesso; false se è già stato inviato
- * nelle ultime 23 ore (anche da un'altra istanza). */
+ * nelle ultime 23 ore (anche da un'altra istanza) o se un altro processo lo ha
+ * prenotato nel frattempo. */
 export async function claimDriveAlert(key: string): Promise<boolean> {
   const client = serviceClient();
   if (!client) return claimInMemory(key);
@@ -60,5 +66,89 @@ export async function claimDriveAlert(key: string): Promise<boolean> {
       error instanceof Error ? error.message : error,
     );
     return claimInMemory(key);
+  }
+}
+
+/**
+ * Registra l'esito del tentativo prenotato con `claimDriveAlert`. Con un invio
+ * riuscito parte la finestra di 23 ore; con un errore `last_sent_at` resta
+ * dov'era, così l'allarme non viene dato per inviato e il prossimo controllo
+ * può riprovare.
+ */
+export async function confirmDriveAlert(
+  key: string,
+  result: { sent: boolean; error?: string | null },
+): Promise<void> {
+  const client = serviceClient();
+  if (!client) {
+    // Senza database l'unica traccia è la Map: un invio fallito la libera.
+    if (!result.sent) memory.delete(key);
+    return;
+  }
+
+  try {
+    const { error } = await client.rpc('confirm_drive_alert', {
+      p_key: key,
+      p_sent: result.sent,
+      p_error: result.sent ? null : (result.error ?? 'errore sconosciuto'),
+    });
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.error(
+      'esito allarme drive non registrato:',
+      error instanceof Error ? error.message : error,
+    );
+    if (!result.sent) memory.delete(key);
+  }
+}
+
+/** Motivo leggibile a partire dalla chiave dell'allarme. */
+export function driveAlertReason(key: string) {
+  if (key === 'agent-unreachable') return 'Agente non raggiungibile';
+  if (key.startsWith('mirror-stall:')) return `Copia ferma: ${key.slice('mirror-stall:'.length)}`;
+  return key;
+}
+
+type AlertRow = {
+  key: string;
+  last_attempt_at: string | null;
+  last_result: string | null;
+  last_error: string | null;
+};
+
+function alertFromRow(row: AlertRow | null): DriveAlertState | null {
+  if (!row?.key || !row.last_attempt_at) return null;
+  const outcome: DriveAlertOutcome =
+    row.last_result === 'sent' || row.last_result === 'failed' ? row.last_result : 'pending';
+  return {
+    key: row.key,
+    reason: driveAlertReason(row.key),
+    attemptedAt: row.last_attempt_at,
+    outcome,
+    error: outcome === 'failed' ? (row.last_error ?? null) : null,
+  };
+}
+
+/** Ultimo allarme tentato, per il riepilogo in `/drive`. Null se non c'è
+ * ancora uno stato o se il database non è raggiungibile: la pagina non deve
+ * rompersi per una lettura accessoria. */
+export async function readDriveAlertState(): Promise<DriveAlertState | null> {
+  const client = serviceClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('drive_alert_state')
+      .select('key, last_attempt_at, last_result, last_error')
+      .order('last_attempt_at', { ascending: false })
+      .limit(1);
+    if (error) throw new Error(error.message);
+    return alertFromRow((data?.[0] as AlertRow | undefined) ?? null);
+  } catch (error) {
+    console.error(
+      'stato allarmi drive non disponibile:',
+      error instanceof Error ? error.message : error,
+    );
+    return null;
   }
 }

@@ -190,6 +190,7 @@ export default function DrivePage() {
                   folders: status.folders,
                   syncedAt: status.syncedAt,
                   totals: status.totals,
+                  alert: status.alert,
                 }
               : previous,
           );
@@ -859,6 +860,35 @@ export default function DrivePage() {
                     <dd className="mt-1 break-words">{data.agent.backup.lastError ?? 'nessuno'}</dd>
                   </div>
                 </dl>
+              </section>
+            )}
+
+            {data.alert && (
+              <section
+                className={`mt-3 rounded-2xl border px-4 py-3 text-xs ${
+                  data.alert.outcome === 'failed'
+                    ? 'border-red-500/30 bg-red-500/10 text-red-200'
+                    : 'border-zinc-800/80 bg-zinc-900/30 text-zinc-400'
+                }`}
+              >
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold text-white">
+                    Ultimo allarme: {data.alert.reason}
+                  </span>
+                  <span className="opacity-80">
+                    {new Date(data.alert.attemptedAt).toLocaleString('it-IT')} ·{' '}
+                    {data.alert.outcome === 'sent'
+                      ? 'email inviata'
+                      : data.alert.outcome === 'failed'
+                        ? 'email non inviata'
+                        : 'invio in corso'}
+                  </span>
+                </p>
+                {data.alert.outcome === 'failed' && (
+                  <p className="mt-1 text-red-200/90">
+                    {data.alert.error ?? 'Errore sconosciuto.'} Il prossimo controllo riproverà.
+                  </p>
+                )}
               </section>
             )}
 
