@@ -98,6 +98,9 @@ function mediaErrorMessage(error: unknown): string {
   return `${getErrorMessage(error)} — puoi riprovare o restare in chiamata usando la chat.`;
 }
 
+/** Lo stop del MediaRecorder non emette sempre `stop`: oltre questo limite si esce senza allegato. */
+const STOP_RECORDING_TIMEOUT_MS = 3000;
+
 /**
  * Video remoti che il browser tiene in pausa: senza un gesto nella scheda
  * l'autoplay di un media con audio viene rifiutato e il riquadro resta fermo
@@ -805,7 +808,14 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     // l'uscita dalla stanza deve avvenire lo stesso, altrimenti il pulsante
     // resta disabilitato e l'utente rimane bloccato nella chiamata.
     try {
-      if (recorderRef.current) blob = await stopRecording();
+      if (recorderRef.current) {
+        // Uno stop che non emette `stop` non deve tenere l'utente nella stanza:
+        // scaduto il timeout si esce lo stesso, senza allegato video.
+        blob = await Promise.race([
+          stopRecording(),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), STOP_RECORDING_TIMEOUT_MS)),
+        ]);
+      }
       // stop media
       localStreamRef.current?.getTracks().forEach(t => t.stop());
       peersRef.current.forEach((p) => p.pc.close());
@@ -1079,8 +1089,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       )}
 
       {saving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-          <div className="rounded-xl bg-zinc-900 px-6 py-4 text-sm">Salvataggio chiamata…</div>
+        <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+          <div className="rounded-xl bg-zinc-900 px-6 py-4 text-sm">Chiusura chiamata…</div>
         </div>
       )}
     </div>
