@@ -157,6 +157,7 @@ test("Generated document is a multi-page PDF and response archive includes the s
   assert.ok(doc.getPageCount() >= 2);
   const txt = responseText(a, c, "Attività", "ref", "2026-10-25");
   assert.ok(txt.includes("Consenso foto/video: No"));
+  assert.ok(txt.includes("Accettazione dell’invio online: Sì"));
   assert.ok(txt.includes(c.privacy));
 });
 const { readJson } = load("src/lib/request-json.ts");
