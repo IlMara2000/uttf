@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/errors';
 import { randomId } from '@/lib/videochiamate';
@@ -148,6 +149,7 @@ export function attachRetryBlockedVideos() {
 }
 
 export default function VideoCallRoom({ roomId, userId, userEmail, userName = null }: Props) {
+  const router = useRouter();
   const myName0 = userName || (userEmail ? userEmail.split('@')[0] : 'Utente');
   /**
    * Identità di rete di questa scheda/dispositivo. Non è `userId`: due schede
@@ -835,7 +837,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       console.error('Save call note failed', e);
     } finally {
       setSaving(false);
-      window.location.href = '/videochiamate';
+      router.push('/videochiamate');
     }
   };
 
