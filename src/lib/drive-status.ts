@@ -2,6 +2,10 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DriveError, driveAgentUrl, fetchAgent } from '@/lib/drive-server';
 import {
+  sendMirrorStallEmail,
+  sendAgentUnreachableEmail,
+} from '@/lib/email/server';
+import {
   driveNumberOrNull,
   type DriveAgentStatus,
   type DriveBackupStatus,
@@ -13,6 +17,17 @@ import {
  * aggiornare numeri e stato senza rigenerare le firme delle anteprime. */
 
 const AGENT_TIMEOUT_MS = 8000;
+
+// Allarmi via email: al massimo uno ogni 24 h per tipo, per non intasare lo staff.
+const ALERT_THROTTLE_MS = 24 * 60 * 60 * 1000;
+const lastAlertAt = new Map<string, number>();
+function canAlert(key: string) {
+  const now = Date.now();
+  const previous = lastAlertAt.get(key) ?? 0;
+  if (now - previous < ALERT_THROTTLE_MS) return false;
+  lastAlertAt.set(key, now);
+  return true;
+}
 
 type AgentMirror = {
   configured?: unknown;
@@ -109,14 +124,39 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
       response = null;
     }
   }
-  if (!response) return offline;
+  if (!response) {
+    if (canAlert('agent-unreachable')) {
+      void sendAgentUnreachableEmail({ error: offline.error, local: offline.local });
+    }
+    return offline;
+  }
 
   if (!response.ok) {
+    if (canAlert('agent-unreachable')) {
+      void sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local });
+    }
     return { ...offline, error: `L'agente ha risposto ${response.status}.` };
   }
 
   const health = (await response.json().catch(() => null)) as AgentHealth | null;
-  if (!health) return offline;
+  if (!health) {
+    if (canAlert('agent-unreachable')) {
+      void sendAgentUnreachableEmail({ error: 'risposta non valida', local });
+    }
+    return offline;
+  }
+
+  const backup = backupStatus(health);
+  if (backup.stallReason && canAlert(`mirror-stall:${backup.stallReason}`)) {
+    void sendMirrorStallEmail({
+      reason: backup.stallReason,
+      volume: backup.volume,
+      pending: backup.pending,
+      lastCopyAt: backup.lastCopyAt,
+      lastScanAt: backup.lastScanAt,
+      lastError: backup.lastError,
+    });
+  }
 
   return {
     reachable: true,
@@ -126,7 +166,7 @@ export async function readAgentStatus(): Promise<DriveAgentStatus> {
     bytes: driveNumberOrNull(health.bytes),
     freeBytes: driveNumberOrNull(health.disk?.free),
     totalBytes: driveNumberOrNull(health.disk?.total),
-    backup: backupStatus(health),
+    backup,
     error: null,
   };
 }

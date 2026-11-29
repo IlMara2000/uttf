@@ -808,10 +808,13 @@ export default function DrivePage() {
         {access && data && (
           <>
             {!data.agent.reachable && (
-              <div className="mt-4 flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              <div className="mt-4 flex gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
                 <TriangleAlert size={18} className="mt-0.5 shrink-0" />
                 <div className="min-w-0">
                   <p>{data.agent.error}</p>
+                  <p className="mt-1 text-xs text-red-200/80">
+                    L’agente non può più inviare allarmi da solo: il gestionale avvisa lo staff via email.
+                  </p>
                   {data.agent.local ? (
                     <p className="mt-1 text-xs text-amber-200/80">
                       L’agente ascolta solo in locale: controlla che Hiksemi sia collegato e il job

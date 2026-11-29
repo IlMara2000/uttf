@@ -1,7 +1,13 @@
 import 'server-only';
 
 import { ageOn, type RegistrationAnswers } from '@/lib/registrations/model';
-import { receiptEmail, staffAlertEmail, type EmailMessage } from './messages';
+import {
+  receiptEmail,
+  staffAlertEmail,
+  mirrorStallEmail,
+  agentUnreachableEmail,
+  type EmailMessage,
+} from './messages';
 
 /**
  * Invio delle email transazionali.
@@ -115,3 +121,60 @@ export async function sendRegistrationEmails(
     }
   }
 }
+
+export type DriveMirrorStallEmailInput = {
+  reason: string;
+  to?: string;
+  volume?: string | null;
+  pending?: number;
+  lastCopyAt?: string | null;
+  lastScanAt?: string | null;
+  lastError?: string | null;
+};
+
+/** Invia l'avviso di copia ferma allo staff. Non lancia mai. */
+export async function sendMirrorStallEmail(
+  input: DriveMirrorStallEmailInput,
+): Promise<SendResult> {
+  const to = input.to || process.env.STAFF_EMAIL;
+  if (!to) return { sent: false, error: 'STAFF_EMAIL_MISSING' };
+  return sendEmail(
+    mirrorStallEmail({
+      to,
+      reason: input.reason,
+      volume: input.volume,
+      pending: input.pending,
+      lastCopyAt: input.lastCopyAt,
+      lastScanAt: input.lastScanAt,
+      lastError: input.lastError,
+    }),
+  );
+}
+
+export const sendDriveMirrorStallEmail = sendMirrorStallEmail;
+export const sendBackupStallEmail = sendMirrorStallEmail;
+export const sendDriveBackupStallEmail = sendMirrorStallEmail;
+export const sendDriveStallEmail = sendMirrorStallEmail;
+export const sendStallEmail = sendMirrorStallEmail;
+export const sendCopyStallEmail = sendMirrorStallEmail;
+
+export type DriveAgentUnreachableEmailInput = {
+  error?: string | null;
+  local?: boolean;
+  to?: string;
+};
+
+/** Invia l'avviso di agente non raggiungibile allo staff. Non lancia mai. */
+export async function sendAgentUnreachableEmail(
+  input: DriveAgentUnreachableEmailInput = {},
+): Promise<SendResult> {
+  const to = input.to || process.env.STAFF_EMAIL;
+  if (!to) return { sent: false, error: 'STAFF_EMAIL_MISSING' };
+  return sendEmail(
+    agentUnreachableEmail({ to, error: input.error, local: input.local }),
+  );
+}
+
+export const sendDriveAgentUnreachableEmail = sendAgentUnreachableEmail;
+export const sendAgentOfflineEmail = sendAgentUnreachableEmail;
+export const sendDriveAgentOfflineEmail = sendAgentUnreachableEmail;

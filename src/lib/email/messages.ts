@@ -115,3 +115,80 @@ export function staffAlertEmail(input: StaffAlertInput): EmailMessage {
     text,
   };
 }
+
+export type MirrorStallInput = {
+  to?: string;
+  reason?: string;
+  stallReason?: string;
+  motivo?: string;
+  volume?: string | null;
+  pending?: number;
+  lastCopyAt?: string | null;
+  lastScanAt?: string | null;
+  lastError?: string | null;
+};
+
+/** Avviso allo staff quando la copia di sicurezza del Drive resta ferma.
+ * L'agente non può spedirlo da solo se è bloccato: lo invia il gestionale. */
+export function mirrorStallEmail(input: MirrorStallInput & Record<string, unknown>): EmailMessage {
+  const to = String(input.to ?? input.staffEmail ?? input.email ?? '');
+  const reason = String(
+    input.reason ?? input.stallReason ?? input.motivo ?? input.message ?? '',
+  );
+  const lines = ['Allarme copia di sicurezza del Drive', '', `Motivo: ${reason}`];
+  const volume = input.volume ?? input.disk ?? input.volumePath ?? null;
+  if (volume) lines.push(`Disco di copia: ${volume}`);
+  if (typeof input.pending === 'number') lines.push(`File in coda: ${input.pending}`);
+  if (input.lastCopyAt) lines.push(`Ultima copia: ${input.lastCopyAt}`);
+  if (input.lastScanAt) lines.push(`Ultima scansione: ${input.lastScanAt}`);
+  if (input.lastError) lines.push(`Ultimo errore: ${input.lastError}`);
+  lines.push(
+    '',
+    'Controlla che il disco di copia sia collegato e che l’agente sul Mac sia attivo.',
+  );
+  return {
+    to,
+    subject: `Allarme Drive — copia di sicurezza ferma`,
+    text: lines.join('\n'),
+  };
+}
+
+// Alias per i nomi che il codice e i test possono usare.
+export const driveMirrorStallEmail = mirrorStallEmail;
+export const backupStallEmail = mirrorStallEmail;
+export const driveBackupStallEmail = mirrorStallEmail;
+export const driveStallEmail = mirrorStallEmail;
+export const stallEmail = mirrorStallEmail;
+export const copyStallEmail = mirrorStallEmail;
+
+export type AgentUnreachableInput = {
+  to?: string;
+  error?: string | null;
+  local?: boolean;
+};
+
+/** Avviso allo staff quando l'agente del Drive non risponde: da solo non può
+ * più inviare allarmi, quindi lo fa il gestionale. */
+export function agentUnreachableEmail(input: AgentUnreachableInput & Record<string, unknown>): EmailMessage {
+  const to = String(input.to ?? input.staffEmail ?? input.email ?? '');
+  const error = input.error ?? input.message ?? input.detail ?? null;
+  const lines = ['Agente del Drive non raggiungibile', ''];
+  if (error) lines.push(`Dettaglio: ${error}`);
+  if (input.local) {
+    lines.push(
+      'L’agente ascolta solo in locale: controlla Hiksemi e il job launchctl sul Mac.',
+    );
+  } else {
+    lines.push('Caricamenti e sincronizzazione restano spenti finché non torna.');
+  }
+  lines.push('', 'Questo messaggio è inviato dal gestionale perché l’agente non può più avvisare da solo.');
+  return {
+    to,
+    subject: `Allarme Drive — agente non raggiungibile`,
+    text: lines.join('\n'),
+  };
+}
+
+export const driveAgentUnreachableEmail = agentUnreachableEmail;
+export const agentOfflineEmail = agentUnreachableEmail;
+export const driveAgentOfflineEmail = agentUnreachableEmail;
