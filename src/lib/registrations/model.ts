@@ -257,6 +257,20 @@ export function validateAnswers(
   }
   return a;
 }
+/**
+ * Esito dell'accettazione mostrato nell'archivio staff. Le richieste
+ * precedenti alla spunta non hanno il campo: non vanno lette come un rifiuto.
+ */
+export function onlineAcceptanceLabel(
+  a: Pick<RegistrationAnswers, "onlineAcceptance" | "birthDate">,
+  c: Pick<RegistrationConfig, "signedDocument">,
+): string {
+  if (a.onlineAcceptance) return "Sì";
+  const age = ageOn(a.birthDate);
+  if ((age >= 0 && age < 18) || c.signedDocument)
+    return "Non richiesta: la firma è allegata";
+  return "Non registrata";
+}
 export function responseText(
   a: RegistrationAnswers,
   c: RegistrationConfig,

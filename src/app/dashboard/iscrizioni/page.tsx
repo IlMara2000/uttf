@@ -6,7 +6,7 @@ import { Folder, Download, ChevronLeft, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getStaffRole } from "@/lib/staff-access";
 import {
-  ageOn,
+  onlineAcceptanceLabel,
   responseText,
   type RegistrationAnswers,
   type RegistrationConfig,
@@ -546,12 +546,10 @@ function RegistrationsArchive() {
               <>
                 <p className="text-sm text-zinc-300">
                   <strong>Accettazione invio online:</strong>{" "}
-                  {detail.snapshot.responses.onlineAcceptance
-                    ? "Sì"
-                    : ageOn(detail.snapshot.responses.birthDate) < 18 ||
-                        detail.snapshot.config.signedDocument
-                      ? "Non richiesta: la firma è allegata"
-                      : "Non registrata"}
+                  {onlineAcceptanceLabel(
+                    detail.snapshot.responses,
+                    detail.snapshot.config,
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-3">
                   <button

@@ -28,8 +28,14 @@ function load(file, mocks = {}) {
   return exports;
 }
 const model = load("src/lib/registrations/model.ts");
-const { defaultConfig, ageOn, validateAnswers, configError, responseText } =
-  model;
+const {
+  defaultConfig,
+  ageOn,
+  validateAnswers,
+  configError,
+  responseText,
+  onlineAcceptanceLabel,
+} = model;
 const base = {
   firstName: "Alex",
   lastName: "Prova",
@@ -912,5 +918,36 @@ test("Online acceptance is required only when no signed document is requested", 
       c,
     ).onlineAcceptance,
     false,
+  );
+});
+test("Archive label for the online acceptance covers all three outcomes", () => {
+  const c = defaultConfig();
+  assert.equal(onlineAcceptanceLabel(base, c), "Sì");
+  assert.equal(
+    onlineAcceptanceLabel(
+      { ...base, onlineAcceptance: false },
+      { ...c, signedDocument: true },
+    ),
+    "Non richiesta: la firma è allegata",
+  );
+  assert.equal(
+    onlineAcceptanceLabel(
+      { ...base, birthDate: "2015-01-01", onlineAcceptance: false },
+      c,
+    ),
+    "Non richiesta: la firma è allegata",
+  );
+  // Richiesta arrivata prima della spunta: il campo non esiste nello snapshot.
+  assert.equal(
+    onlineAcceptanceLabel({ ...base, onlineAcceptance: undefined }, c),
+    "Non registrata",
+  );
+  // Data di nascita assente: non è un minore, quindi resta «Non registrata».
+  assert.equal(
+    onlineAcceptanceLabel(
+      { ...base, onlineAcceptance: false, birthDate: "" },
+      c,
+    ),
+    "Non registrata",
   );
 });
