@@ -100,6 +100,15 @@ const articles = [
           recapiti indicati.
         </p>
         <p>
+          <strong>Accettazione delle condizioni.</strong> Quando l&rsquo;attività non richiede un
+          documento firmato, l&rsquo;invio del modulo online vale come accettazione delle
+          condizioni di partecipazione indicate nel modulo: programma, luogo, orari, costi,
+          materiali e informativa sui dati personali. Il modulo chiede di confermarlo con una
+          spunta esplicita e non consente l&rsquo;invio senza di essa. Quando invece è richiesta
+          un&rsquo;autorizzazione firmata, la richiesta si completa solo allegando il documento
+          firmato da chi partecipa o da chi esercita la responsabilità genitoriale.
+        </p>
+        <p>
           <strong>Minori.</strong> Per chi ha meno di 18 anni l&rsquo;iscrizione deve essere
           presentata da chi esercita la responsabilità genitoriale, con autorizzazione firmata e
           l&rsquo;eventuale delega al ritiro. Il genitore o tutore risponde delle informazioni

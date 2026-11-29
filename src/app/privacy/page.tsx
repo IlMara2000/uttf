@@ -20,7 +20,7 @@ const purposes = [
   },
   {
     purpose: "Gestione di iscrizioni, prenotazioni e richieste di partecipazione",
-    data: "Nome, cognome, data di nascita, recapiti, risposte al modulo, eventuale autorizzazione firmata",
+    data: "Nome, cognome, data di nascita, recapiti, risposte al modulo, eventuale autorizzazione firmata o conferma dell'accettazione online delle condizioni",
     basis: "Esecuzione di un contratto o di misure precontrattuali su richiesta dell'interessato (art. 6.1.b GDPR)",
   },
   {
@@ -177,8 +177,10 @@ export default function PrivacyPage() {
               <strong>Iscrizioni alle attività.</strong> Dati anagrafici del partecipante, data
               di nascita, risposte alle domande del modulo, dati del genitore o tutore quando il
               partecipante è minorenne, eventuale delega al ritiro, autorizzazione firmata
-              caricata in PDF, JPG o PNG e scelta facoltativa su foto e video. Il sistema non
-              richiede documenti di identità né il genere.
+              caricata in PDF, JPG o PNG e scelta facoltativa su foto e video. Quando
+              l&rsquo;attività non richiede la firma registriamo anche la conferma
+              dell&rsquo;accettazione delle condizioni di partecipazione. Il sistema non richiede
+              documenti di identità né il genere.
             </li>
             <li>
               <strong>Area staff.</strong> Indirizzo email, credenziali gestite dal fornitore di
@@ -238,6 +240,13 @@ export default function PrivacyPage() {
             separato e facoltativo: rifiutarlo non pregiudica la partecipazione all&rsquo;attività.
             Puoi revocare in ogni momento i consensi facoltativi senza che questo pregiudichi la
             liceità del trattamento già svolto.
+          </p>
+          <p>
+            Nel modulo di iscrizione, quando l&rsquo;attività non richiede un documento firmato,
+            la conferma dell&rsquo;accettazione delle condizioni di partecipazione è obbligatoria:
+            senza quella spunta la richiesta non viene inviata. È la stessa conferma che il
+            modulo registra insieme alla richiesta, e vale come base contrattuale della
+            partecipazione (art. 6.1.b GDPR).
           </p>
         </section>
 
