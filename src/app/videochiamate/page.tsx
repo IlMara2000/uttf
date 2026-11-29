@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, Video } from 'lucide-react';
 import VideoCallRoom from '@/components/VideoCallRoom';
 import { makeRoomCode, normalizeRoomCode, randomId } from '@/lib/videochiamate';
+import { CALL_NOTE_MESSAGES, useCallNoteStatus } from '@/lib/call-note-status';
 
 /** Chiavi condivise con /videochiamate/accesso: l'ospite non ha una sessione Supabase. */
 const GUEST_NAME_KEY = 'vc_guest_name';
@@ -40,6 +41,8 @@ function VideochiamateInner() {
   /** Codice normalizzato: accetta anche il link incollato per intero. */
   const roomId = normalizeRoomCode(roomParam);
 
+  // Esito dell'ultima chiamata: scritto da VideoCallRoom prima di tornare qui.
+  const noteStatus = useCallNoteStatus();
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [roomIdInput, setRoomIdInput] = useState('');
@@ -135,6 +138,15 @@ function VideochiamateInner() {
             ? `Ciao ${viewer.name}. Chiama lo staff direttamente dal browser, anche su mobile.`
             : 'Chiama lo staff direttamente dal browser, anche su mobile. Nessuna app da installare.'}
         </p>
+
+        {noteStatus && (
+          <p
+            role="status"
+            className={`rounded-lg border px-3 py-2 text-xs ${noteStatus === 'failed' ? 'border-amber-400/40 bg-amber-400/10 text-amber-200' : 'border-zinc-800 bg-zinc-900/40 text-zinc-300'}`}
+          >
+            {CALL_NOTE_MESSAGES[noteStatus]}
+          </p>
+        )}
 
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-3">
           <h2 className="text-sm font-semibold">Nuova chiamata</h2>

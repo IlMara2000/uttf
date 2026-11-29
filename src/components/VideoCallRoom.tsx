@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/errors';
 import { randomId } from '@/lib/videochiamate';
+import { setCallNoteStatus } from '@/lib/call-note-status';
 import {
   Mic,
   MicOff,
@@ -838,28 +839,47 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     }
 
     // save chat + video to notes
+    let noteUser: { id: string } | null = null;
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        let videoPath: string | null = null;
-        if (blob && blob.size > 0) {
-          const ext = recordedMimeRef.current.includes('mp4') ? 'mp4' : 'webm';
-          const fileName = `${randomId()}_chiamata.${ext}`;
-          const { error: upErr } = await supabase.storage.from('factory-assets').upload(`notes/${fileName}`, blob);
-          if (!upErr) videoPath = `notes/${fileName}`;
-        }
-        const transcript = messages.map(m => `[${new Date(m.ts).toLocaleTimeString('it-IT')}] ${m.name}: ${m.text}`).join('\n');
-        const attachments = videoPath ? [videoPath] : [];
-        await supabase.from('notes').insert([{
-          title: `Videochiamata ${new Date().toLocaleString('it-IT')}`,
-          content: transcript || '(nessun messaggio)',
-          attachments,
-          user_id: user.id,
-          updated_at: new Date().toISOString(),
-        }]);
-      }
+      const { data, error: authErr } = await supabase.auth.getUser();
+      // `getUser` può fallire per rete o per il lock di gotrue: è una sessione
+      // non verificabile, non una nota persa, e in lobby va detto così.
+      if (authErr) console.error('Save call note failed', authErr);
+      noteUser = data.user;
     } catch (e) {
       console.error('Save call note failed', e);
+    }
+
+    if (!noteUser) {
+      // Ospite senza account (o sessione non verificabile): la nota non si scrive.
+      setCallNoteStatus('no-session');
+      return;
+    }
+
+    try {
+      let videoPath: string | null = null;
+      if (blob && blob.size > 0) {
+        const ext = recordedMimeRef.current.includes('mp4') ? 'mp4' : 'webm';
+        const fileName = `${randomId()}_chiamata.${ext}`;
+        const { error: upErr } = await supabase.storage.from('factory-assets').upload(`notes/${fileName}`, blob);
+        if (!upErr) videoPath = `notes/${fileName}`;
+      }
+      const transcript = messages.map(m => `[${new Date(m.ts).toLocaleTimeString('it-IT')}] ${m.name}: ${m.text}`).join('\n');
+      const attachments = videoPath ? [videoPath] : [];
+      const { error: noteErr } = await supabase.from('notes').insert([{
+        title: `Videochiamata ${new Date().toLocaleString('it-IT')}`,
+        content: transcript || '(nessun messaggio)',
+        attachments,
+        user_id: noteUser.id,
+        updated_at: new Date().toISOString(),
+      }]);
+      // PostgREST non lancia sugli errori di scrittura: senza questo controllo
+      // un insert rifiutato passerebbe per salvato.
+      if (noteErr) throw noteErr;
+      setCallNoteStatus('saved');
+    } catch (e) {
+      console.error('Save call note failed', e);
+      setCallNoteStatus('failed');
     }
   };
 
