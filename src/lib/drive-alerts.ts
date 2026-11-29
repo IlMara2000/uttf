@@ -15,7 +15,10 @@ import { createClient } from '@supabase/supabase-js';
  * blocca per un problema dello store.
  */
 
-export const ALERT_WINDOW_SECONDS = 24 * 60 * 60;
+// 23 ore, non 24: il cron giornaliero di Vercel può partire con quasi un'ora
+// di scarto, e con una finestra di 24 ore un invio alle 05:40 seguito dal giro
+// delle 05:05 verrebbe soppresso, saltando un giorno intero.
+export const ALERT_WINDOW_SECONDS = 23 * 60 * 60;
 
 const memory = new Map<string, number>();
 
@@ -37,7 +40,7 @@ function serviceClient() {
 }
 
 /** true se questo allarme può partire adesso; false se è già stato inviato
- * nelle ultime 24 ore (anche da un'altra istanza). */
+ * nelle ultime 23 ore (anche da un'altra istanza). */
 export async function claimDriveAlert(key: string): Promise<boolean> {
   const client = serviceClient();
   if (!client) return claimInMemory(key);

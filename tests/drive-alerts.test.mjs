@@ -83,12 +83,12 @@ test('nessun database configurato: ripiego in memoria, una volta per finestra', 
   }
 });
 
-test('la finestra in memoria si riapre dopo 24 ore', () => {
+test('la finestra in memoria si riapre dopo 23 ore', () => {
   const { mod } = moduleWith();
   const now = Date.parse('2026-11-29T10:00:00Z');
   assert.equal(mod.claimInMemory('k', now), true);
-  assert.equal(mod.claimInMemory('k', now + 23 * 60 * 60 * 1000), false);
-  assert.equal(mod.claimInMemory('k', now + 24 * 60 * 60 * 1000), true);
+  assert.equal(mod.claimInMemory('k', now + 22 * 60 * 60 * 1000 + 59 * 60 * 1000), false);
+  assert.equal(mod.claimInMemory('k', now + 23 * 60 * 60 * 1000), true);
 });
 
 test('prenota l’allarme sul database condiviso', async () => {
@@ -102,7 +102,7 @@ test('prenota l’allarme sul database condiviso', async () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0].name, 'claim_drive_alert');
     assert.equal(calls[0].args.p_key, 'agent-unreachable');
-    assert.equal(calls[0].args.p_window_seconds, 24 * 60 * 60);
+    assert.equal(calls[0].args.p_window_seconds, 23 * 60 * 60);
   } finally {
     restore();
   }

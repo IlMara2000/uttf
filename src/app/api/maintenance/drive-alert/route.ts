@@ -17,7 +17,7 @@ import { readAgentStatus } from '@/lib/drive-status';
  *
  * Stessa autenticazione delle altre route di manutenzione
  * (`Authorization: Bearer` con `CRON_SECRET` o `RETENTION_TOKEN`), GET e POST.
- * Il throttle di 24 h per tipo di allarme resta in `readAgentStatus()` ed è
+ * Il throttle di 23 h per tipo di allarme resta in `readAgentStatus()` ed è
  * condiviso tra le istanze (tabella `drive_alert_state`).
  * `awaitAlerts` fa finire l'invio prima della risposta: Vercel congela la
  * funzione appena risponde, e un invio lasciato indietro andrebbe perso.
