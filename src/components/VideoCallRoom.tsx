@@ -796,7 +796,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   }, []);
 
   const hangUp = async () => {
-    // stop recording and save
+    // Ferma la registrazione e chiude i peer; l'overlay "Salvataggio chiamata…"
+    // copre solo l'attesa dello stop, poi si esce dalla stanza.
     setSaving(true);
     let blob: Blob | null = null;
 
