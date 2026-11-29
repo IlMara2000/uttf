@@ -36,6 +36,7 @@ __pycache__/
 
 # Screenshot di verifica a video, non versionati.
 .verifica/
+artifacts/
 
 # Credenziali locali dell account staff di test: mai versionate.
 .secrets/
