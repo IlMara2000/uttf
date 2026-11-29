@@ -22,6 +22,9 @@ VOLUME_UUID=${UTTF_VOLUME_UUID:-77B5C544-2330-3790-89FA-0BEDBCC47CB5}
 DRIVE_DIR=${UTTF_DRIVE_DIR:-Drive Under the Tower Factory}
 AGENT_REL=${UTTF_AGENT_REL:-File Temp/CRMs/UTTF/drive-agent/agent.cjs}
 NODE=${NODE_BIN:-/usr/local/bin/node}
+# Disco di copia (copia di sicurezza). Vuoti = nessuna copia.
+MIRROR_UUID=${UTTF_MIRROR_VOLUME_UUID:-}
+MIRROR_PATH=${DRIVE_MIRROR_VOLUME:-}
 
 say() { printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$*"; }
 
@@ -40,9 +43,10 @@ else
     }
 fi
 
-# MountPoint del volume con il nostro UUID: i dizionari delle partizioni sono
+# MountPoint del volume con un dato UUID: i dizionari delle partizioni sono
 # piatti, con <key> e <string> su righe consecutive.
-mount_point=$(inventory | awk -v uuid="$VOLUME_UUID" '
+mount_point_for() {
+    inventory | awk -v uuid="$1" '
     /<dict>/ { delete value; inside = 1; next }
     /<\/dict>/ {
         if (toupper(value["VolumeUUID"]) == toupper(uuid) && value["MountPoint"] != "") {
@@ -62,7 +66,10 @@ mount_point=$(inventory | awk -v uuid="$VOLUME_UUID" '
             value[name] = line
         }
         next
-    }')
+    }'
+}
+
+mount_point=$(mount_point_for "$VOLUME_UUID")
 
 if [ -z "$mount_point" ]; then
     say "volume $VOLUME_UUID non montato o inventario non disponibile, esco"
@@ -78,4 +85,20 @@ agent="$mount_point/$AGENT_REL"
 
 export DRIVE_ROOT="$root"
 say "volume $VOLUME_UUID montato in $mount_point — DRIVE_ROOT=$root"
+
+# Il disco di copia si risolve per UUID come la root: il nome del mount cambia
+# (" 1", rimontaggi) e un percorso fisso smetterebbe di combaciare in silenzio.
+if [ -n "$MIRROR_UUID" ]; then
+    mirror_mount=$(mount_point_for "$MIRROR_UUID")
+    if [ -n "$mirror_mount" ]; then
+        export DRIVE_MIRROR_VOLUME="$mirror_mount"
+        say "disco di copia $MIRROR_UUID montato in $mirror_mount"
+    else
+        say "disco di copia $MIRROR_UUID non montato: l'agente parte senza copia di sicurezza"
+    fi
+elif [ -n "$MIRROR_PATH" ]; then
+    export DRIVE_MIRROR_VOLUME="$MIRROR_PATH"
+    say "disco di copia: $MIRROR_PATH"
+fi
+
 exec "$NODE" "$agent"

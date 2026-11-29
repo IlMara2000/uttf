@@ -1015,7 +1015,12 @@ function runRescan() {
 /* ── copia di sicurezza su un secondo disco ────────────────────────────── */
 
 const MIRROR_SUBDIR = 'Drive Under the Tower Factory';
-const MIRROR_SWEEP_MS = 10 * 60 * 1000;
+// Una traversata completa costa su un disco USB: i file caricati dall'agente
+// sono gia' in coda, quindi la riconciliazione serve solo a prendere quelli
+// arrivati a mano. Una volta all'ora basta; il pulsante "Sincronizza Hardisk"
+// resta per l'immediato.
+const DISK_RECONCILE_MS = 60 * 60 * 1000;
+const VOLUMES_ROOT = '/Volumes';
 const MANIFEST_NAME = '.uttf-manifest.json';
 // FAT32 arrotonda i tempi a 2 s: senza tolleranza una copia appena fatta
 // sembrerebbe piu' vecchia dell'originale e verrebbe rifatta a ogni passata.
@@ -1034,15 +1039,56 @@ function mirrorRoot() {
 
 /** Il volume deve essere davvero montato: senza questo controllo la copia
  * finirebbe sul disco interno creando /Volumes/<nome> a mano. */
-function mirrorMounted() {
-  if (!CONFIG.mirrorVolume) return false;
+function mirrorMountedPath(volumePath) {
   try {
-    const volume = fs.statSync(CONFIG.mirrorVolume);
-    const parent = fs.statSync(path.dirname(CONFIG.mirrorVolume));
+    const volume = fs.statSync(volumePath);
+    const parent = fs.statSync(path.dirname(volumePath));
     return volume.isDirectory() && volume.dev !== parent.dev;
   } catch {
     return false;
   }
+}
+
+function mirrorMounted() {
+  return Boolean(CONFIG.mirrorVolume) && mirrorMountedPath(CONFIG.mirrorVolume);
+}
+
+/** Il disco di copia si riconosce dal manifest che l'agente stesso ci ha
+ * scritto: nessun disco estraneo riceve file, e dopo un rimontaggio o una
+ * sostituzione del disco non serve riconfigurare niente. Se il volume
+ * configurato non e' montato lo si cerca a ogni giro, cosi' la copia riparte
+ * senza riavviare l'agente. Nel dubbio (zero o piu' candidati) non si sceglie. */
+function ensureMirrorVolume() {
+  if (mirrorMounted()) return true;
+
+  let entries;
+  try {
+    entries = fs.readdirSync(VOLUMES_ROOT, { withFileTypes: true });
+  } catch {
+    return false; // non macOS, oppure /Volumes non leggibile
+  }
+
+  const driveVolume = path.dirname(ROOT);
+  const candidates = entries
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map((entry) => path.join(VOLUMES_ROOT, entry.name))
+    .filter(
+      (volume) =>
+        volume !== driveVolume &&
+        mirrorMountedPath(volume) &&
+        fs.existsSync(path.join(volume, MIRROR_SUBDIR, MANIFEST_NAME)),
+    );
+
+  if (candidates.length > 1) {
+    log('disco di copia ambiguo, non scelgo:', candidates.join(', '));
+    return false;
+  }
+  if (candidates.length === 0) return false;
+
+  CONFIG.mirrorVolume = candidates[0];
+  manifest.loaded = false;
+  log('disco di copia riconosciuto:', candidates[0]);
+  return true;
 }
 
 function manifestFile() {
@@ -1088,7 +1134,7 @@ async function loadManifest() {
 /** Il manifest sta sul disco di copia: se il disco viene collegato dopo l'avvio
  * (o sostituito) si rilegge da li'. */
 async function ensureManifest() {
-  if (!mirrorMounted()) {
+  if (!ensureMirrorVolume()) {
     manifest.loaded = false;
     return false;
   }
@@ -1144,6 +1190,30 @@ async function writeManifest() {
   }
 }
 
+/** Il manifest si riscrive al massimo ogni pochi secondi. Riscriverlo a ogni
+ * file su un disco lento rendeva una passata da migliaia di file interminabile:
+ * una passata su file gia' copiati faceva una riscrittura per file. */
+const MANIFEST_WRITE_DELAY_MS = 5000;
+let manifestTimer = null;
+
+function scheduleManifest() {
+  if (manifestTimer) return;
+  manifestTimer = setTimeout(() => {
+    manifestTimer = null;
+    void writeManifest();
+  }, MANIFEST_WRITE_DELAY_MS);
+  manifestTimer.unref?.();
+}
+
+/** Scrittura immediata: a fine coda, cosi' il manifest non resta indietro. */
+async function flushManifest() {
+  if (manifestTimer) {
+    clearTimeout(manifestTimer);
+    manifestTimer = null;
+  }
+  await writeManifest();
+}
+
 /** true = copiato o gia' presente; false = disco sparito durante la copia,
  * quindi il file resta in coda per il tentativo successivo. */
 async function copyToMirror(relPath) {
@@ -1169,7 +1239,7 @@ async function copyToMirror(relPath) {
     existing.mtimeMs + MTIME_TOLERANCE_MS >= stat.mtimeMs
   ) {
     rememberExisting(relPath, stat.size);
-    await writeManifest();
+    scheduleManifest();
     mirror.lastError = null; // il disco risponde: l'errore precedente e' superato
     return true;
   }
@@ -1197,7 +1267,7 @@ async function copyToMirror(relPath) {
 
     await fsp.rename(temp, dest);
     rememberCopy(relPath, stat.size, sha256);
-    await writeManifest();
+    scheduleManifest();
     mirror.lastError = null;
     log(`copia di sicurezza: ${relPath}`);
     return true;
@@ -1234,27 +1304,66 @@ async function pumpMirror() {
     }
   } finally {
     mirror.running = false;
+    // Coda finita (o disco sparito): il manifest va scritto subito, senza
+    // aspettare il timer.
+    await flushManifest();
   }
 }
 
-/** Passata periodica: recupera anche i file copiati a mano sul drive. */
-async function sweepMirror() {
-  if (!CONFIG.mirrorVolume || !mirrorMounted()) return;
-
+/** Elenco dei file veri sulla root del drive: stesse esclusioni dell'analisi,
+ * altrimenti un `.DS_Store` resterebbe "non indicizzato" per sempre. */
+async function walkRoot() {
   const relPaths = [];
   async function walk(dir) {
     const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
     for (const entry of entries) {
-      if (entry.name === '.uttf-drive') continue;
+      if (entry.name.startsWith('.')) continue;
       const absolute = path.join(dir, entry.name);
       if (entry.isDirectory()) await walk(absolute);
       else if (entry.isFile()) relPaths.push(path.relative(ROOT, absolute));
     }
   }
-
   await walk(ROOT);
-  for (const relPath of relPaths) queueMirror(relPath);
-  await pumpMirror();
+  return relPaths;
+}
+
+let reconcileRun = null;
+let lastPendingSignature = '';
+
+/** Riconciliazione periodica: indice del disco e, se c'e', copia di sicurezza.
+ * Non e' un polling stretto: una traversata completa di due dischi costa, e i
+ * file caricati dall'agente sono gia' accodati nell'istante dell'upload. */
+async function reconcileDisk() {
+  if (reconcileRun) return reconcileRun;
+
+  reconcileRun = (async () => {
+    const relPaths = await walkRoot();
+
+    // Un file arrivato sul disco senza passare dall'agente (Finder, rsync,
+    // ingest interrotto) non e' nell'indice: la copia lo vedrebbe, il
+    // gestionale no. Si allinea prima l'indice, che accoda i file nuovi.
+    const indexed = new Set(state.assets.map((asset) => asset.relPath));
+    const pending = relPaths.filter((relPath) => !indexed.has(relPath)).sort();
+    // Un file che l'analisi non riesce a indicizzare (0 byte, illeggibile)
+    // resta in `pending` per sempre: senza questa firma ogni giro rifarebbe
+    // la scansione completa per niente.
+    const signature = pending.length
+      ? crypto.createHash('sha256').update(pending.join('\n')).digest('hex')
+      : '';
+    if (signature && signature !== lastPendingSignature) {
+      lastPendingSignature = signature;
+      await runRescan().catch((error) => log('scan automatica non riuscita:', error.message));
+    }
+
+    if (!ensureMirrorVolume()) return;
+
+    for (const relPath of relPaths) queueMirror(relPath);
+    await pumpMirror();
+  })().finally(() => {
+    reconcileRun = null;
+  });
+
+  return reconcileRun;
 }
 
 /* ── pagina di consultazione ───────────────────────────────────────────── */
@@ -1640,19 +1749,20 @@ server.headersTimeout = 60 * 1000;
     } else {
       log('raggiungibile solo da questo Mac:', 'http://' + CONFIG.host + ':' + CONFIG.port);
     }
-    if (CONFIG.mirrorVolume) {
-      log('copia di sicurezza:', mirrorMounted() ? mirrorRoot() : `${CONFIG.mirrorVolume} non collegato`);
+    if (mirrorMounted()) {
+      log('copia di sicurezza:', mirrorRoot());
     } else {
-      log('copia di sicurezza: disattivata');
+      log('copia di sicurezza: nessun disco collegato (lo riconosco dal manifest appena lo colleghi)');
     }
     log('──────────────────────────────────────────────');
 
-    if (CONFIG.mirrorVolume) {
-      // Carica subito il manifest: dopo un riavvio lo stato non deve risultare vuoto.
-      void ensureManifest();
-      setTimeout(() => void sweepMirror(), 5000).unref();
-      setInterval(() => void sweepMirror(), MIRROR_SWEEP_MS).unref();
-    }
+    // Carica subito il manifest (e riconosci il disco se e' gia' collegato):
+    // dopo un riavvio lo stato non deve risultare vuoto.
+    void ensureManifest();
+    // L'indice va allineato al disco anche senza copia di sicurezza: un file
+    // arrivato con Finder o rsync deve comparire nel gestionale da solo.
+    setTimeout(() => void reconcileDisk(), 10_000).unref();
+    setInterval(() => void reconcileDisk(), DISK_RECONCILE_MS).unref();
   });
 })();
 
