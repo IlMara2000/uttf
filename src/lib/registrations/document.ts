@@ -14,6 +14,7 @@ export async function authorizationPdf(
   fontBytes: Uint8Array,
 ) {
   const minor = ageOn(a.birthDate) < 18;
+  const needsDocument = minor || c.signedDocument;
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const font = await pdf.embedFont(fontBytes, { subset: true });
@@ -84,7 +85,9 @@ export async function authorizationPdf(
   line(c.privacy);
   line("Firme", true);
   line(
-    "Luogo e data: __________________________________________\nFirma del partecipante adulto / genitore / tutore: __________________________\nUlteriore firma di chi esercita congiuntamente la responsabilità genitoriale, se applicabile: __________________________",
+    needsDocument
+      ? "Luogo e data: __________________________________________\nFirma del partecipante adulto / genitore / tutore: __________________________\nUlteriore firma di chi esercita congiuntamente la responsabilità genitoriale, se applicabile: __________________________"
+      : "Nessuna firma autografa richiesta: l’invio del modulo online vale come accettazione delle condizioni di partecipazione.",
   );
   line(
     "Il documento deve essere firmato e allegato alla richiesta quando previsto. La compilazione del modulo online non costituisce una firma digitale. Lo staff verifica la documentazione e conferma la partecipazione.",

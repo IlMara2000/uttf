@@ -39,6 +39,7 @@ const base = {
   answers: { "workshop-0": "Nessuna esperienza" },
   privacyRead: true,
   participationAccepted: true,
+  onlineAcceptance: true,
   mediaConsent: false,
 };
 test("Age boundary, impossible dates and future dates", () => {
@@ -881,5 +882,34 @@ test("Invalid birth dates, emails and phones name the field to fix", () => {
   assert.equal(
     validateAnswers({ ...base, phone: "+39 02/1234567" }, c).phone,
     "+39 02/1234567",
+  );
+});
+test("Online acceptance is required only when no signed document is requested", () => {
+  const c = defaultConfig();
+  assert.throws(
+    () => validateAnswers({ ...base, onlineAcceptance: false }, c),
+    /accettazione delle condizioni/i,
+  );
+  assert.equal(validateAnswers(base, c).onlineAcceptance, true);
+  assert.equal(
+    validateAnswers(
+      { ...base, onlineAcceptance: false },
+      { ...c, signedDocument: true },
+    ).onlineAcceptance,
+    false,
+  );
+  assert.equal(
+    validateAnswers(
+      {
+        ...base,
+        birthDate: "2015-01-01",
+        guardianName: "Genitore",
+        guardianCapacity: "Genitore",
+        guardianDeclaration: true,
+        onlineAcceptance: false,
+      },
+      c,
+    ).onlineAcceptance,
+    false,
   );
 });

@@ -142,6 +142,7 @@ export type RegistrationAnswers = {
   answers: Record<string, string>;
   privacyRead: boolean;
   participationAccepted: boolean;
+  onlineAcceptance: boolean;
   mediaConsent: boolean;
   guardianDeclaration: boolean;
 };
@@ -192,6 +193,7 @@ export function validateAnswers(
     answers: {},
     privacyRead: v.privacyRead === true,
     participationAccepted: v.participationAccepted === true,
+    onlineAcceptance: v.onlineAcceptance === true,
     mediaConsent: v.mediaConsent === true,
     guardianDeclaration: v.guardianDeclaration === true,
   };
@@ -230,6 +232,13 @@ export function validateAnswers(
   }
   if (a.pickupName && !/^[+\d ()./-]{6,40}$/.test(a.pickupPhone))
     throw new Error("Indica il recapito della persona delegata al ritiro.");
+  // Quando non serve un documento firmato, l'invio del modulo è l'unica
+  // accettazione: va dichiarata, non lasciata implicita.
+  if (age < 18 || c.signedDocument) a.onlineAcceptance = false;
+  else if (!a.onlineAcceptance)
+    throw new Error(
+      "Conferma che l’invio online vale come accettazione delle condizioni di partecipazione.",
+    );
   if (!c.media.trim()) a.mediaConsent = false;
   const raw =
     v.answers && typeof v.answers === "object" && !Array.isArray(v.answers)
@@ -271,6 +280,7 @@ export function responseText(
     `Telefono delegato: ${a.pickupPhone || "Non applicabile"}`,
     `Informativa letta: ${a.privacyRead ? "Sì" : "No"}`,
     `Partecipazione richiesta: ${a.participationAccepted ? "Sì" : "No"}`,
+    `Accettazione dell’invio online: ${a.onlineAcceptance ? "Sì" : "Non applicabile"}`,
     `Consenso foto/video: ${a.mediaConsent ? "Sì" : "No"}`,
     `Dichiarazione responsabilità genitoriale: ${a.guardianDeclaration ? "Sì" : "Non applicabile"}`,
     ...c.questions.map((q) => `${q.label}\n${a.answers[q.id] || "—"}`),

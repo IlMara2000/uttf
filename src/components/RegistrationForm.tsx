@@ -53,6 +53,7 @@ export default function RegistrationForm({
     answers: {},
     privacyRead: false,
     participationAccepted: false,
+    onlineAcceptance: false,
     mediaConsent: false,
     guardianDeclaration: false,
   });
@@ -352,6 +353,19 @@ export default function RegistrationForm({
           />
           Ho letto le condizioni e richiedo la partecipazione all’attività. *
         </label>
+        {!signed && (
+          <label className="registration-check">
+            <input
+              type="checkbox"
+              required
+              checked={a.onlineAcceptance}
+              onChange={(e) => set("onlineAcceptance", e.target.checked)}
+            />
+            Confermo che l’invio del modulo online vale come accettazione delle
+            condizioni di partecipazione: per questa attività non serve una firma
+            autografa. *
+          </label>
+        )}
         <details>
           <summary>Leggi l’informativa sui dati personali *</summary>
           <p>{c.privacy}</p>
