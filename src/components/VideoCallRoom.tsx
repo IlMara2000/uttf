@@ -673,7 +673,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
 
   // Retry autoplay dei video remoti: agganciato alla stanza, smontato allo
   // smontaggio e riarmato al montaggio della prossima.
-  useEffect(() => attachRetryBlockedVideos, [attachRetryBlockedVideos]);
+  useEffect(() => attachRetryBlockedVideos, []);
 
   // output volume
   useEffect(() => {
