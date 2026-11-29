@@ -799,18 +799,32 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     // stop recording and save
     setSaving(true);
     let blob: Blob | null = null;
-    if (recorderRef.current) blob = await stopRecording();
-    // stop media
-    localStreamRef.current?.getTracks().forEach(t => t.stop());
-    peersRef.current.forEach((p) => p.pc.close());
-    peersRef.current.clear();
-    // close() non emette `signalingstatechange` (verificato in Chromium): le
-    // offerte rimaste in coda si liberano qui, altrimenti quel peer resta
-    // bloccato senza rinegoziare per tutta la chiamata.
-    pendingOffersRef.current.clear();
-    setPeers([]);
-    channelRef.current?.unsubscribe();
-    channelRef.current = null;
+
+    // Stop della registrazione e chiusura dei peer: se uno dei due fallisce
+    // l'uscita dalla stanza deve avvenire lo stesso, altrimenti il pulsante
+    // resta disabilitato e l'utente rimane bloccato nella chiamata.
+    try {
+      if (recorderRef.current) blob = await stopRecording();
+      // stop media
+      localStreamRef.current?.getTracks().forEach(t => t.stop());
+      peersRef.current.forEach((p) => p.pc.close());
+      peersRef.current.clear();
+      // close() non emette `signalingstatechange` (verificato in Chromium): le
+      // offerte rimaste in coda si liberano qui, altrimenti quel peer resta
+      // bloccato senza rinegoziare per tutta la chiamata.
+      pendingOffersRef.current.clear();
+      setPeers([]);
+    } catch (e) {
+      console.error('Stop call media failed', e);
+    } finally {
+      channelRef.current?.unsubscribe();
+      channelRef.current = null;
+      setSaving(false);
+      // Uscita immediata: la lobby non deve aspettare né il lock di
+      // `supabase.auth` né il salvataggio della nota, che prosegue qui sotto
+      // senza bloccare la navigazione (è client-side, il fetch resta vivo).
+      router.push('/videochiamate');
+    }
 
     // save chat + video to notes
     try {
@@ -835,9 +849,6 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       }
     } catch (e) {
       console.error('Save call note failed', e);
-    } finally {
-      setSaving(false);
-      router.push('/videochiamate');
     }
   };
 
