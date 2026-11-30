@@ -122,9 +122,10 @@ export default function HomePageClient({
         </section>
       </div>
       <FactoryTicker />
+      <VisitSection />
       <section ref={newsRef} className="news-section content-width">
         <div className="section-kicker">
-          <span>01 / Diario della Factory</span>
+          <span>02 / Diario della Factory</span>
           <span>Storie, incontri, prossimi passi.</span>
         </div>
         <div className="section-heading">
@@ -204,7 +205,7 @@ export default function HomePageClient({
       <section id="associazione" className="mission-section">
         <div className="content-width">
           <div className="section-kicker">
-            <span>02 / L’associazione</span>
+            <span>03 / L’associazione</span>
             <span>Dal territorio, per il territorio.</span>
           </div>
           <div className="mission-grid">
@@ -231,41 +232,6 @@ export default function HomePageClient({
               </Link>
             </div>
           </div>
-        </div>
-      </section>
-      <section className="activities-section content-width">
-        <div className="section-kicker">
-          <span>03 / Cosa facciamo</span>
-          <span>Imparare facendo. Farlo insieme.</span>
-        </div>
-        <div className="section-heading">
-          <h2>
-            Meno prediche.
-            <br />
-            Più pratica.
-          </h2>
-          <Link href="/labs" className="text-link">
-            Tutti i laboratori <ArrowUpRight size={18} />
-          </Link>
-        </div>
-        <div className="activity-grid">
-          {activities.map((activity, index) => (
-            <Link
-              href={`/labs/${activity.slug}`}
-              className="activity-card"
-              key={activity.slug}
-            >
-              <div className="activity-top">
-                <span className="card-index">0{index + 1}</span>
-              </div>
-              <span className="eyebrow">{activity.label}</span>
-              <h3>{activity.title}</h3>
-              <p>{activity.text}</p>
-              <span className="card-bottom">
-                Scopri di più <ArrowUpRight size={20} />
-              </span>
-            </Link>
-          ))}
         </div>
       </section>
       <section className="community-section content-width">
@@ -344,7 +310,41 @@ export default function HomePageClient({
           </div>
         </div>
       </section>
-      <VisitSection />
+      <section className="activities-section content-width">
+        <div className="section-kicker">
+          <span>05 / Cosa facciamo</span>
+          <span>Imparare facendo. Farlo insieme.</span>
+        </div>
+        <div className="section-heading">
+          <h2>
+            Meno prediche.
+            <br />
+            Più pratica.
+          </h2>
+          <Link href="/labs" className="text-link">
+            Tutti i laboratori <ArrowUpRight size={18} />
+          </Link>
+        </div>
+        <div className="activity-grid">
+          {activities.map((activity, index) => (
+            <Link
+              href={`/labs/${activity.slug}`}
+              className="activity-card"
+              key={activity.slug}
+            >
+              <div className="activity-top">
+                <span className="card-index">0{index + 1}</span>
+              </div>
+              <span className="eyebrow">{activity.label}</span>
+              <h3>{activity.title}</h3>
+              <p>{activity.text}</p>
+              <span className="card-bottom">
+                Scopri di più <ArrowUpRight size={20} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
       <Dialog.Root
         open={Boolean(selected)}
         onOpenChange={(open) => {

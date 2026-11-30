@@ -41,6 +41,10 @@ export default function VisitSection() {
     <section className="visit-stage" aria-labelledby="visit-title">
       <Image src="/bg-uttf.jpg" alt="" fill sizes="100vw" className="visit-background" />
       <div className="visit-section content-width">
+        <div className="section-kicker visit-kicker">
+          <span>01 / Mappa</span>
+          <span>Dove ci puoi trovare</span>
+        </div>
         <div>
           <span className="eyebrow">Ci vediamo a Rozzano</span>
           <h2 id="visit-title">Il nostro punto<br />di incontro.</h2>

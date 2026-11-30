@@ -616,8 +616,12 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 80px;
+  row-gap: 32px;
   padding-block: 75px;
   align-items: center;
+}
+.visit-kicker {
+  grid-column: 1 / -1;
 }
 .visit-section h2 {
   margin-top: 22px;
