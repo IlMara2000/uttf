@@ -127,11 +127,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // 3. Trascrizione, frasi datate sull'orologio di parete, nota.
     const startedAtMs = Date.parse(recording.started_at);
     try {
-      const stt = await transcribe(file, recording.mime_type, {
-        title: recording.title,
-        location: recording.location,
-      });
-      const sentences = dateSegments(startedAtMs, pauses, stt.segments, recording.speaker_label);
+      // Un retry dopo un errore a valle (nota non creata, stato non salvato)
+      // riusa il trascritto già pagato invece di richiamare Whisper: le frasi
+      // restano quelle del primo tentativo, perché l'audio è lo stesso.
+      let transcript = recording.transcript;
+      if (!transcript) {
+        const stt = await transcribe(file, recording.mime_type, {
+          title: recording.title,
+          location: recording.location,
+        });
+        transcript = {
+          text: stt.text,
+          sentences: dateSegments(startedAtMs, pauses, stt.segments, recording.speaker_label),
+        };
+        // Salvarlo subito rende gratuito il retry; se la scrittura fallisce
+        // ci si ferma prima di creare una nota senza trascritto.
+        const { error: transcriptError } = await client
+          .from('meeting_recordings')
+          .update({ transcript, updated_at: nowIso() })
+          .eq('id', id);
+        if (transcriptError) throw new RecordingError('Trascrizione non salvata.', 500);
+      }
+      const sentences = transcript.sentences;
 
       const { data: note, error: noteError } = await client
         .from('notes')
@@ -160,7 +177,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         .update({
           status: 'ready',
           note_id: note.id,
-          transcript: { text: stt.text, sentences },
+          transcript,
           error: null,
           updated_at: nowIso(),
         })
@@ -173,7 +190,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           noteId: String(note.id),
           status: 'ready',
           sentences: sentences.length,
-          durationMs: stt.durationMs,
+          durationMs: sentences.length > 0 ? sentences[sentences.length - 1].endMs : 0,
         },
         { headers },
       );

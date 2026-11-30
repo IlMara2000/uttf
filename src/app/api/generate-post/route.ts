@@ -59,6 +59,9 @@ export async function POST(req: Request) {
         }
       ],
       model: 'llama-3.1-8b-instant',
+      // Un post social non ha bisogno di più: senza tetto il modello può
+      // allungarsi, e ogni token generato si paga.
+      max_tokens: 400,
     });
 
     const content = chatCompletion.choices[0]?.message?.content;
