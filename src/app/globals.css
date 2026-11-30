@@ -34,19 +34,6 @@
 }
 
 /* Shared staff primitives retain their API and use the new solid surfaces. */
-@utility hero-title {
-  font-family: var(--font-sans), sans-serif;
-  font-size: clamp(3rem, 8vw, 7rem);
-  font-weight: 700;
-  font-style: normal;
-  text-transform: uppercase;
-  line-height: 1;
-  letter-spacing: -0.06em;
-  color: #fff;
-}
-@utility animate-shine {
-  color: #ff914d;
-}
 @utility glass-panel {
   background-color: #202020;
   border: 2px solid #555;
@@ -56,44 +43,6 @@
   box-shadow:
     5px 6px 0 #000,
     inset 2px 2px 3px #ffffff08;
-}
-@utility nav-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-sans), sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  color: #ff914d;
-  border: 2px solid #ff914d;
-  padding: 0.7rem 1.25rem;
-  border-radius: 12px;
-  background: #202020;
-  transition: transform 180ms;
-}
-.nav-tag:hover {
-  transform: translateY(-2px);
-}
-@utility btn-urban {
-  font-family: var(--font-sans), sans-serif;
-  background-color: #ff914d;
-  color: #161616;
-  font-weight: 700;
-  padding: 1rem 1.7rem;
-  border: 2px solid #161616;
-  border-radius: 14px;
-  font-size: 13px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  box-shadow:
-    4px 5px 0 #000,
-    inset 3px 3px 5px #ffffff60,
-    inset -3px -4px 7px #00000014;
-  transition: transform 180ms;
-}
-.btn-urban:hover {
-  transform: translateY(-2px);
 }
 .custom-scrollbar::-webkit-scrollbar {
   width: 7px;
@@ -105,12 +54,6 @@
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: #ff914d;
   border-radius: 5px;
-}
-.interactive-surface {
-  transition: transform 180ms;
-}
-.interactive-surface:hover {
-  transform: translateY(-2px);
 }
 
 /* Griglie dashboard: sollevamento discreto al passaggio del mouse, solo su PC. */
