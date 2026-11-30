@@ -665,7 +665,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 </div>
               </div>
 
-              <div className="mt-8 grid min-w-0 grid-cols-1 stagger-float sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="mt-8 grid min-w-0 grid-cols-1 hover-lift sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {(
                   [
                     { label: 'Post', value: overview.publications },
@@ -690,7 +690,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 ).map((stat) => (
                   <div
                     key={stat.label}
-                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-all duration-150 ease-out hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5 lg:hover:scale-[1.03]"
+                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-all duration-150 ease-out hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{stat.label}</p>
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-white md:text-3xl">
@@ -777,7 +777,7 @@ const activeSection = managementSections.find((section) => section.key === activ
             )}
 
             {activeView === 'publish' && (
-              <div className="grid min-w-0 gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+              <div className="grid min-w-0 gap-6 xl:grid-cols-[1.25fr_0.75fr]">
                 <div className="min-w-0 space-y-6">
                   <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <h2 className="mb-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#FF914D]">
@@ -872,7 +872,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                   </p>
                 )}
 
-                <div className="grid min-w-0 grid-cols-1 gap-3 stagger-float sm:grid-cols-3">
+                <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
                     <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribers.length}</p>
@@ -948,7 +948,7 @@ const activeSection = managementSections.find((section) => section.key === activ
 
             {activeView === 'reviews' && (
               <div className="space-y-6">
-                <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+                <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
                   <div className="space-y-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <div className="flex items-center justify-between gap-4">
                       <div>
@@ -993,7 +993,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                     </div>
                   </div>
 
-                  <div className="grid min-w-0 grid-cols-1 gap-3 stagger-float sm:grid-cols-3">
+                  <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
                     <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{reviews.length}</p>

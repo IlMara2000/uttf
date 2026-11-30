@@ -137,24 +137,16 @@
   animation: pulse-soft 3s ease-in-out infinite;
 }
 
-/* Griglie dashboard: le card fluttuano solo su PC, con partenza scaglionata. */
+/* Griglie dashboard: sollevamento discreto al passaggio del mouse, solo su PC. */
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .stagger-float > * {
-    animation: float 6s ease-in-out infinite;
+  .hover-lift > * {
+    transition: transform 200ms ease-out;
   }
-  .stagger-float > *:nth-child(2) {
-    animation-delay: 0.6s;
-  }
-  .stagger-float > *:nth-child(3) {
-    animation-delay: 1.2s;
-  }
-  .stagger-float > *:nth-child(4) {
-    animation-delay: 1.8s;
-  }
-  .stagger-float > *:nth-child(5) {
-    animation-delay: 2.4s;
+  .hover-lift > *:hover {
+    transform: translateY(-3px);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
