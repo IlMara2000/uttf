@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import { getErrorDigest } from "@/lib/errors";
 
 const BTN =
@@ -20,6 +21,8 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
+    // Senza DSN pubblico Sentry resta spento e questa chiamata è un no-op.
+    Sentry.captureException(error);
   }, [error]);
 
   const digest = getErrorDigest(error);
