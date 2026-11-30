@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, type MouseEvent } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import BookingPanel from '@/components/BookingPanel';
 import WeeklyHours from '@/components/WeeklyHours';
@@ -23,7 +23,7 @@ function openDirections(event: MouseEvent<HTMLAnchorElement>) {
   }
 }
 
-export default function VisitSection() {
+export default function VisitSection({ kicker }: { kicker: ReactNode }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   // La mappa di Google è un contenuto di terze parti: la carichiamo solo dopo un
   // clic esplicito, così nessun cookie di Google viene impostato in automatico.
@@ -41,10 +41,7 @@ export default function VisitSection() {
     <section className="visit-stage" aria-labelledby="visit-title">
       <Image src="/bg-uttf.jpg" alt="" fill sizes="100vw" className="visit-background" />
       <div className="visit-section content-width">
-        <div className="section-kicker visit-kicker">
-          <span>01 / Mappa</span>
-          <span>Dove ci puoi trovare</span>
-        </div>
+        {kicker}
         <div>
           <span className="eyebrow">Ci vediamo a Rozzano</span>
           <h2 id="visit-title">Il nostro punto<br />di incontro.</h2>
