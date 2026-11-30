@@ -31,15 +31,6 @@
     outline: 3px solid #ff914d;
     outline-offset: 4px;
   }
-  @keyframes pulse-soft {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.85;
-    }
-  }
 }
 
 /* Shared staff primitives retain their API and use the new solid surfaces. */
@@ -120,9 +111,6 @@
 }
 .interactive-surface:hover {
   transform: translateY(-2px);
-}
-@utility animate-pulse-soft {
-  animation: pulse-soft 3s ease-in-out infinite;
 }
 
 /* Griglie dashboard: sollevamento discreto al passaggio del mouse, solo su PC. */
