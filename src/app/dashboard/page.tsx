@@ -463,8 +463,27 @@ export default function Dashboard() {
       icon: <Video size={18} />,
       action: () => router.push('/videochiamate'),
     },
-  ];
-  const activeSection = managementSections.find((section) => section.key === activeView) ?? managementSections[0];
+  ]
+  
+// Detect if running on mobile or PC
+const isMobile = useCallback(() => {
+  const toCheck = ['mobile', 'phone', 'small']
+  return toCheck.some(k => navigator.userAgent.toLowerCase().includes(k))
+}, [])
+
+// PC: variante grid per vs mobile
+const gridItemPC = 'border border-zinc-800/50 rounded-xl bg-zinc-950/30 p-4 hover:border-zinc-700/60 transition-all duration-300 group/PC:scale-105/PC:group-hover:scale-108'
+const gridItemMobile = 'border border-zinc-800/50 rounded-xl bg-zinc-950/30 p-3 hover:border-zinc-700/60 transition-all duration-200'
+// Classe reattiva per gli item di grid: su mobile usiamo gridItemMobile, su PC gridItemPC
+const gridItem = isMobile() ? gridItemMobile : gridItemPC
+
+// PC: animazione flottante per le card
+const floatAnimation = {
+  animate: { y: [0, -10, 0], opacity: [1, 0.9, 1] },
+  transition: { duration: 3, repeat: Infinity, yoyo: true }
+}
+
+const activeSection = managementSections.find((section) => section.key === activeView) ?? managementSections[0];
 
   if (loading) {
     return (
