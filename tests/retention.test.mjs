@@ -559,7 +559,7 @@ function traceClient({
             uploads.push({ bucket: name, path, body, options });
             return { data: { path }, error: null };
           },
-          async list(prefix) {
+          async list() {
             if (listError) return { data: null, error: listError };
             return {
               data: runs.map(entry => ({ name: entry })),
