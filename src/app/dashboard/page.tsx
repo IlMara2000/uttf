@@ -690,7 +690,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 ).map((stat) => (
                   <div
                     key={stat.label}
-                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-all duration-150 ease-out hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5"
+                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-colors duration-150 hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{stat.label}</p>
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-white md:text-3xl">
@@ -948,7 +948,7 @@ const activeSection = managementSections.find((section) => section.key === activ
 
             {activeView === 'reviews' && (
               <div className="space-y-6">
-                <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+                <div className="grid gap-4 2xl:grid-cols-[0.75fr_1.25fr]">
                   <div className="space-y-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <div className="flex items-center justify-between gap-4">
                       <div>
