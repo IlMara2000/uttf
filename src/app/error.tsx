@@ -21,8 +21,14 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
-    // Senza DSN pubblico Sentry resta spento e questa chiamata è un no-op.
-    Sentry.captureException(error);
+    // Gli errori dei server component arrivano qui già redatti, con `digest`:
+    // il server li ha inviati a Sentry con il messaggio vero tramite
+    // `onRequestError`, quindi catturarli di nuovo dal browser creerebbe un
+    // secondo evento con il messaggio generico di React. I guasti nati nel
+    // browser non hanno digest e vanno segnalati qui.
+    if (!getErrorDigest(error)) {
+      Sentry.captureException(error);
+    }
   }, [error]);
 
   const digest = getErrorDigest(error);
