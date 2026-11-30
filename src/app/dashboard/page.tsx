@@ -683,7 +683,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 </div>
               </div>
 
-              <div className="mt-8 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+              <div className="mt-8 grid min-w-0 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {(
                   [
                     { label: 'Post', value: overview.publications },
