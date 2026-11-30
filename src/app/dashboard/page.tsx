@@ -993,7 +993,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                     </div>
                   </div>
 
-                  <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
+                  <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3 2xl:items-start">
                     <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{reviews.length}</p>
