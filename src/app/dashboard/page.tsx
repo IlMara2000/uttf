@@ -88,6 +88,8 @@ const BTN_DANGER = `${BTN_ROW} border border-red-500/35 bg-red-500/10 text-red-3
 const BTN_ICON = 'inline-flex h-10 w-10 min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-700/80 bg-zinc-900/50 text-zinc-400 transition-colors hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-100';
 const NAV_ITEM =
   'group flex min-h-[3.25rem] w-full max-w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left text-sm transition-colors duration-150';
+/** Card KPI dei pannelli Newsletter e Recensioni. */
+const KPI_CARD = 'min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -690,7 +692,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 ).map((stat) => (
                   <div
                     key={stat.label}
-                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-colors duration-150 hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5"
+                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{stat.label}</p>
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-white md:text-3xl">
@@ -873,17 +875,17 @@ const activeSection = managementSections.find((section) => section.key === activ
                 )}
 
                 <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribers.length}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
                         Con telefono
                       </p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribersWithPhone}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
                         Ultimo ingresso
                       </p>
@@ -994,17 +996,17 @@ const activeSection = managementSections.find((section) => section.key === activ
                   </div>
 
                   <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3 2xl:items-start">
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{reviews.length}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Media</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">
                         {reviewsAverage ? reviewsAverage.toFixed(1) : '0.0'}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
+                    <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Eccellenti</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">
                         {reviews.filter((review) => Number(review.rating) >= 4.5).length}

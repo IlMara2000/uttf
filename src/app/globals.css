@@ -31,15 +31,6 @@
     outline: 3px solid #ff914d;
     outline-offset: 4px;
   }
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-5px);
-    }
-  }
   @keyframes pulse-soft {
     0%,
     100% {
@@ -129,9 +120,6 @@
 }
 .interactive-surface:hover {
   transform: translateY(-2px);
-}
-@utility animate-float {
-  animation: float 6s ease-in-out infinite;
 }
 @utility animate-pulse-soft {
   animation: pulse-soft 3s ease-in-out infinite;
