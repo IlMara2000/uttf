@@ -4,6 +4,7 @@ import RegistrationForm from "@/components/RegistrationForm";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import PublicPageIntro from "@/components/PublicPageIntro";
+import { sectionMarker } from "@/lib/public-sections";
 import { loadLabs } from "@/lib/labs-server";
 
 type LabDetailPageProps = {
@@ -44,7 +45,7 @@ export default async function LabDetailPage({ params }: LabDetailPageProps) {
   return (
     <main className="public-page">
       <PublicPageIntro
-        number="LAB"
+        number={sectionMarker("laboratori")}
         eyebrow="Laboratori e iniziative"
         title={lab.title}
         description={lab.description}

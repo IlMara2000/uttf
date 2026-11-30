@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import PublicPageIntro from "@/components/PublicPageIntro";
+import { sectionMarker } from "@/lib/public-sections";
 import { supabase } from "@/lib/supabase";
 import ReviewStars from "@/components/ReviewStars";
 
@@ -63,7 +64,7 @@ export default function ReviewsPage() {
   return (
     <main className="public-page">
       <PublicPageIntro
-        number="DIARIO"
+        number={sectionMarker("diario")}
         eyebrow="La tua esperienza"
         title={
           <>

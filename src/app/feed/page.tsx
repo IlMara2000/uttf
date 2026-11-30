@@ -5,6 +5,7 @@ import Link from "next/link";
 import InstagramPost from "@/components/InstagramPost";
 import { Dialog } from "radix-ui";
 import PublicPageIntro from "@/components/PublicPageIntro";
+import { sectionMarker } from "@/lib/public-sections";
 import ReviewsSection from "@/components/ReviewsSection";
 
 const instagramPosts = [
@@ -178,7 +179,7 @@ export default function FeedPage() {
   return (
     <main className="public-page">
       <PublicPageIntro
-        number="04"
+        number={sectionMarker("diario")}
         eyebrow="Il diario"
         title={
           <>

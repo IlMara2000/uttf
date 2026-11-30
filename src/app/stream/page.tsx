@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import VideoEmbed from "@/components/VideoEmbed";
 import PublicPageIntro from "@/components/PublicPageIntro";
+import { sectionMarker } from "@/lib/public-sections";
 
 const stream = {
   title: "NO LIMIT JAM 2025",
@@ -18,7 +19,7 @@ export default function StreamPage() {
   return (
     <main className="public-page">
       <PublicPageIntro
-        number="05"
+        number={sectionMarker("comunita")}
         eyebrow="Video e live"
         title={
           <>

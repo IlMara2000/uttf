@@ -3,13 +3,14 @@ import LabCards from "@/components/LabCards";
 import { loadLabs } from "@/lib/labs-server";
 import { ArrowUpRight } from "lucide-react";
 import PublicPageIntro from "@/components/PublicPageIntro";
+import { sectionMarker } from "@/lib/public-sections";
 
 export default async function LabsPage() {
   const { labs, ready } = await loadLabs();
   return (
     <main className="public-page">
       <PublicPageIntro
-        number="01"
+        number={sectionMarker("laboratori")}
         eyebrow="I laboratori"
         title={
           <>

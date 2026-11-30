@@ -9,6 +9,7 @@ import { type TeamMember, type TeamIntro } from '@/app/team/team-data';
 import { isSafeBioUrl } from '@/lib/bio-links';
 import { optimizeUpload } from '@/lib/optimize-upload';
 import { isOptimizableImage } from '@/lib/storage-media';
+import { sectionMarker } from '@/lib/public-sections';
 
 // Cards sit three per row above 1100px, two from 640px and one below; the photo
 // fills the card, so its width is the grid column width.
@@ -165,7 +166,7 @@ export default function TeamEditor({ initialMembers, initialIntro, ready, kind =
   }
 
   return <>
-    <PublicPageIntro number={gallery ? "03" : "02"} eyebrow={gallery ? "Arte a km 0" : "L’associazione"} title={<>{intro.title}<br />{intro.subtitle} <span>{intro.accent}</span></>} description={intro.description}>
+    <PublicPageIntro number={sectionMarker(gallery ? "comunita" : "associazione")} eyebrow={gallery ? "Arte a km 0" : "L’associazione"} title={<>{intro.title}<br />{intro.subtitle} <span>{intro.accent}</span></>} description={intro.description}>
       {account && <button type="button" className="text-link team-intro-edit" disabled={!ready} onClick={() => { setIntroDraft({ ...intro }); setError(''); }}><Pencil size={15} /> Modifica introduzione</button>}
     </PublicPageIntro>
     <div className={`content-width team-content${gallery ? " gallery-content" : ""}`}>
