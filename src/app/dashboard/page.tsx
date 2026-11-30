@@ -665,7 +665,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 </div>
               </div>
 
-              <div className="mt-8 grid min-w-0 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="mt-8 grid min-w-0 grid-cols-1 stagger-float sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {(
                   [
                     { label: 'Post', value: overview.publications },
@@ -690,7 +690,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 ).map((stat) => (
                   <div
                     key={stat.label}
-                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-all duration-150 ease-out hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5 lg:animate-float lg:hover:scale-[1.03]"
+                    className="min-w-0 rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-3 transition-all duration-150 ease-out hover:border-zinc-700/80 hover:bg-zinc-900/50 sm:p-4 md:p-5 lg:hover:scale-[1.03]"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">{stat.label}</p>
                     <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight text-white md:text-3xl">
@@ -777,7 +777,7 @@ const activeSection = managementSections.find((section) => section.key === activ
             )}
 
             {activeView === 'publish' && (
-              <div className="grid min-w-0 gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+              <div className="grid min-w-0 gap-6 lg:grid-cols-[1.25fr_0.75fr]">
                 <div className="min-w-0 space-y-6">
                   <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <h2 className="mb-6 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#FF914D]">
@@ -872,18 +872,18 @@ const activeSection = managementSections.find((section) => section.key === activ
                   </p>
                 )}
 
-                <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                <div className="grid min-w-0 grid-cols-1 gap-3 stagger-float sm:grid-cols-3">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribers.length}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
                         Con telefono
                       </p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribersWithPhone}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
                         Ultimo ingresso
                       </p>
@@ -900,7 +900,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                     filteredSubscribers.map((subscriber, index) => (
                       <div
                         key={`${subscriber.email}-${subscriber.created_at}-${index}`}
-                        className="flex flex-col gap-3 rounded-xl border border-zinc-800/70 bg-zinc-950/35 p-4 sm:grid sm:min-w-0 sm:grid-cols-2 sm:items-start sm:gap-x-4 sm:gap-y-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_auto] lg:items-center"
+                        className="flex flex-col gap-3 rounded-xl border border-zinc-800/70 bg-zinc-950/35 p-3 transition-colors hover:border-zinc-700/80 hover:bg-zinc-900/40 sm:grid sm:min-w-0 sm:grid-cols-2 sm:items-start sm:gap-x-4 sm:gap-y-2 sm:p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_auto] lg:items-center"
                       >
                         <div className="min-w-0">
                           <span className="text-sm font-bold uppercase block truncate">{subscriber.name}</span>
@@ -948,7 +948,7 @@ const activeSection = managementSections.find((section) => section.key === activ
 
             {activeView === 'reviews' && (
               <div className="space-y-6">
-                <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+                <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
                   <div className="space-y-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <div className="flex items-center justify-between gap-4">
                       <div>
@@ -993,18 +993,18 @@ const activeSection = managementSections.find((section) => section.key === activ
                     </div>
                   </div>
 
-                  <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                  <div className="grid min-w-0 grid-cols-1 gap-3 stagger-float sm:grid-cols-3">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{reviews.length}</p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Media</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">
                         {reviewsAverage ? reviewsAverage.toFixed(1) : '0.0'}
                       </p>
                     </div>
-                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm">
+                    <div className="min-w-0 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm sm:p-5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Eccellenti</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">
                         {reviews.filter((review) => Number(review.rating) >= 4.5).length}
@@ -1018,7 +1018,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                     filteredReviews.map((review) => (
                       <div
                         key={review.id}
-                        className="flex flex-col gap-4 rounded-xl border border-zinc-800/70 bg-zinc-950/35 p-5 md:flex-row md:items-start md:justify-between"
+                        className="flex flex-col gap-4 rounded-xl border border-zinc-800/70 bg-zinc-950/35 p-4 transition-colors hover:border-zinc-700/80 hover:bg-zinc-900/40 sm:p-5 md:flex-row md:items-start md:justify-between"
                       >
                         <div className="flex flex-col gap-2 min-w-0">
                           <div className="flex flex-wrap items-center gap-3">
