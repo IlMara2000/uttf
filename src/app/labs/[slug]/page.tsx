@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import RegistrationForm from "@/components/RegistrationForm";
 import { notFound } from "next/navigation";
@@ -33,7 +34,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function LabDetailPage({ params }: LabDetailPageProps) {
+async function LabDetailContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { labs, ready } = await loadLabs();
   const lab = labs.find(lab => lab.slug === slug);
@@ -83,5 +84,13 @@ export default async function LabDetailPage({ params }: LabDetailPageProps) {
       </div>
       <div className="content-width" id="iscrizione"><RegistrationForm lab={lab} ready={ready}/></div>
     </main>
+  );
+}
+
+export default function LabDetailPage({ params }: LabDetailPageProps) {
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh" }} aria-hidden="true" />}>
+      <LabDetailContent params={params} />
+    </Suspense>
   );
 }
