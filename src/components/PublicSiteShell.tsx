@@ -37,20 +37,14 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/videochiamate");
   const menuOpen = menuPath === pathname;
 
-  // Ancore: il contenuto arriva in streaming (Suspense), quindi la destinazione
-  // può non esistere al primo paint e la sua posizione cambia mentre lo
-  // streaming procede. CLS ora ~0 grazie al fallback Suspense. Oltre ai due
-  // giri (rAF + 900 ms) usiamo un MutationObserver che ri-allinea ad ogni
-  // mutazione del DOM finché il layout si stabilizza: questo cattura il caso
-  // mobile in cui lo streaming arriva tardi (es. /team#collabora a 390).
-  // Scroll sempre secco. Il primo gesto dell'utente interrompe tutto.
+  // Ancore (semplificato): un solo scrollIntoView ritardato. Il CLS è ora ~0
+  // grazie al fallback Suspense, quindi il layout si stabilizza senza observer.
+  // Giro 1: aggancia non appena la destinazione esiste. Giro 2 (900 ms): safety
+  // net per lo streaming tardivo. Scroll secco. Il primo gesto dell'utente
+  // interrompe tutto.
   useEffect(() => {
     let rafId = 0;
     let timer = 0;
-    let mo: MutationObserver | null = null;
-    let ro: ResizeObserver | null = null;
-    let stableTimer = 0;
-    let hardStopTimer = 0;
     let cancelled = false;
 
     const align = () => {
@@ -70,63 +64,18 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
       rafId = requestAnimationFrame(align);
     };
 
-    const stopObserver = () => {
-      if (mo) {
-        mo.disconnect();
-        mo = null;
-      }
-      if (ro) {
-        ro.disconnect();
-        ro = null;
-      }
-      if (stableTimer) {
-        window.clearTimeout(stableTimer);
-        stableTimer = 0;
-      }
+    const cancel = () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      window.clearTimeout(timer);
     };
 
     const start = () => {
       cancelled = false;
       window.clearTimeout(timer);
-      window.clearTimeout(hardStopTimer);
-      stopObserver();
-
-      // Giro 1: aggancia non appena la destinazione esiste.
       scheduleAlign();
-      // Giro 2 (900 ms): safety net per il caso in cui lo streaming è tardivo.
       timer = window.setTimeout(scheduleAlign, 900);
-
-      const id = window.location.hash.slice(1);
-      if (!id) return; // niente da osservare se non c'è un ancora
-
-      // MutationObserver (DOM aggiunti in streaming) + ResizeObserver (cambi
-      // di dimensione, inclusi i caricamenti immagine): ri-allineano finché
-      // il layout si stabilizza (300 ms senza eventi) o scade il timeout duro.
-      const onActivity = () => {
-        if (cancelled) return;
-        scheduleAlign();
-        window.clearTimeout(stableTimer);
-        stableTimer = window.setTimeout(() => {
-          stopObserver();
-        }, 300);
-      };
-      mo = new MutationObserver(onActivity);
-      mo.observe(document.body, { childList: true, subtree: true });
-      ro = new ResizeObserver(onActivity);
-      ro.observe(document.body);
-
-      hardStopTimer = window.setTimeout(() => {
-        stopObserver();
-      }, 3000);
-    };
-
-    const cancel = () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.clearTimeout(hardStopTimer);
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
-      stopObserver();
     };
 
     start();
