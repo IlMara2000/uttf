@@ -763,6 +763,11 @@
 .public-page {
   padding-bottom: 80px;
 }
+@media (min-width: 1024px) {
+  .public-page {
+    padding-bottom: 300px;
+  }
+}
 .photo-ribbon {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
