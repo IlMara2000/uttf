@@ -37,17 +37,17 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/videochiamate");
   const menuOpen = menuPath === pathname;
 
-  // Ancore: le sezioni arrivano in streaming e il layout si assesta dopo il
-  // primo paint (CLS ~0,37 sul footer), quindi il salto del browser può cadere
-  // prima che la destinazione esista (si resta in cima) o essere smentito dopo
-  // (si finisce più in basso). Due giri: il primo aggancia la destinazione
-  // appena compare; il secondo (a 900 ms) è il safety net per il layout shift.
-  // Scroll sempre secco. Il primo gesto dell'utente interrompe il secondo giro.
+  // Ancore: il contenuto arriva in streaming (Suspense), quindi la destinazione
+  // può non esistere al primo paint. CLS ora ~0 grazie al fallback Suspense, ma
+  // il secondo giro (900 ms) resta per agganciare la destinazione dopo lo
+  // streaming. Scroll sempre secco. Il primo gesto dell'utente interrompe il
+  // secondo giro.
   useEffect(() => {
     let timer = 0;
 
     // Giro 1: aggancia la destinazione non appena esiste nello streaming.
-    // Giro 2 (a 900 ms): safety net per il layout shift del primo paint.
+    // Giro 2 (a 900 ms): safety net per agganciare la destinazione dopo lo
+    // streaming (CLS ora ~0, ma il contenuto arriva ancora in streaming).
     // Scroll sempre secco: lo smooth non colpisce mai il target reale al primo giro.
     const align = () => {
       let id = window.location.hash.slice(1);
@@ -198,6 +198,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
                 alt="Under The Tower Factory"
                 width={180}
                 height={180}
+                priority
               />
               <p>
                 Cultura urbana.

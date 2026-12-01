@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import LabCards from "@/components/LabCards";
 import { loadLabs } from "@/lib/labs-server";
@@ -5,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import PublicPageIntro from "@/components/PublicPageIntro";
 import { sectionMarker } from "@/lib/public-sections";
 
-export default async function LabsPage() {
+async function LabsContent() {
   const { labs, ready } = await loadLabs();
   return (
     <main className="public-page">
@@ -60,5 +61,13 @@ export default async function LabsPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function LabsPage() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh" }} aria-hidden="true" />}>
+      <LabsContent />
+    </Suspense>
   );
 }
