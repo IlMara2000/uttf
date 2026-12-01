@@ -2006,6 +2006,83 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* Oggi in evidenza, la settimana intera su richiesta. */
+.weekly-hours-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--orange);
+  background: #ffffff0d;
+}
+.weekly-hours-today > span {
+  font: 11px var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--orange);
+}
+.weekly-hours-today > strong {
+  color: #fff;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.weekly-hours-week {
+  margin-top: 12px;
+  min-width: 0;
+}
+.weekly-hours-week > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff60;
+  color: #fff;
+  font: 11px var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+.weekly-hours-week > summary::-webkit-details-marker {
+  display: none;
+}
+.weekly-hours-week > summary:hover {
+  background: #ffffff14;
+}
+.weekly-hours-week > summary::after {
+  content: "+";
+  font-size: 15px;
+}
+.weekly-hours-week[open] > summary::after {
+  content: "–";
+}
+.weekly-hours-week > summary:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+/* Stessa altezza del blocco che arriva, così gli orari non spostano la pagina. */
+.weekly-hours-skeleton {
+  display: grid;
+  place-items: center;
+  min-height: 146px;
+  margin-top: 23px;
+  padding: 12px;
+  border: 2px dashed #ffffff30;
+  background: #ffffff08;
+  color: #d8d8d8;
+  font: 11px var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .weekly-hours-week > summary {
+    transition: none;
+  }
+}
 .staff-edit-button {
   display: inline-flex;
   align-items: center;
