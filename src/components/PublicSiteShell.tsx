@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,6 +36,49 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/riunioni") ||
     pathname.startsWith("/videochiamate");
   const menuOpen = menuPath === pathname;
+
+  // Ancore: le sezioni arrivano in streaming e il layout si assesta dopo il
+  // primo paint (CLS ~0,37 sul footer), quindi il salto del browser può cadere
+  // prima che la destinazione esista (si resta in cima) o essere smentito dopo
+  // (si finisce più in basso). Due giri: il primo aggancia la destinazione
+  // appena compare; il secondo (a 900 ms) è il safety net per il layout shift.
+  // Scroll sempre secco. Il primo gesto dell'utente interrompe il secondo giro.
+  useEffect(() => {
+    let timer = 0;
+
+    // Giro 1: aggancia la destinazione non appena esiste nello streaming.
+    // Giro 2 (a 900 ms): safety net per il layout shift del primo paint.
+    // Scroll sempre secco: lo smooth non colpisce mai il target reale al primo giro.
+    const align = () => {
+      let id = window.location.hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // hash malformato: proviamo l'id così com'è
+      }
+      const target = id ? document.getElementById(id) : null;
+      if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+
+    const start = () => {
+      window.clearTimeout(timer);
+      window.requestAnimationFrame(align);
+      timer = window.setTimeout(align, 900);
+    };
+
+    const cancel = () => window.clearTimeout(timer);
+
+    start();
+    window.addEventListener("hashchange", start);
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    return () => {
+      cancel();
+      window.removeEventListener("hashchange", start);
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+    };
+  }, [pathname]);
 
   if ((pathname === "/bio" || pathname.startsWith("/bio/"))) return <div className="bio-surface">{children}</div>;
 

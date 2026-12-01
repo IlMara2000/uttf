@@ -215,7 +215,9 @@ export default function BookingPanel({
                   ))}
                 </div>
               )}
-              <a className="text-link booking-apertura" href="#orari">
+              {/* Chiude la modale: con l'overlay aperto l'ancora scorre la
+                  pagina dietro il pannello e gli orari restano invisibili. */}
+              <a className="text-link booking-apertura" href="#orari" onClick={onClose}>
                 Niente prenotazione? Guarda gli orari di apertura <ArrowUpRight size={17} />
               </a>
             </div>

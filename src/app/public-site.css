@@ -1952,11 +1952,17 @@
 .booking-body > .text-link {
   align-self: flex-start;
 }
+/* Ancora "Iscriviti" delle schede laboratorio: senza margine la sezione
+   atterra incollata al bordo alto su mobile. */
+#iscrizione {
+  scroll-margin-top: 24px;
+}
 .weekly-hours {
   border-top: 2px solid #ffffff40;
   margin-top: 26px;
   padding: 24px 18px 22px;
   max-width: 100%;
+  scroll-margin-top: 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
