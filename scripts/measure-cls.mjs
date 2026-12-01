@@ -8,6 +8,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
+import { existsSync } from 'node:fs';
 
 function parseArgs(argv) {
   const out = { base: 'http://127.0.0.1:3001', routes: ['/', '/cookie', '/team', '/feed', '/labs', '/labs/graffiti'], threshold: 0.05, widths: [390, 1440], settleMs: 20000 };
@@ -31,8 +32,6 @@ function findChrome() {
     '/usr/bin/chromium-browser',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ];
-  // eslint-disable-next-line no-undef
-  const { existsSync } = require('node:fs');
   for (const c of candidates) if (existsSync(c)) return c;
   return null;
 }
