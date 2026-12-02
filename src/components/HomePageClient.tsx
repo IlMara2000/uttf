@@ -42,6 +42,27 @@ const activities = labCategories.map((lab) => ({
   text: lab.description,
 }));
 
+const participateActions = [
+  {
+    href: "/labs",
+    title: "Partecipa a un lab",
+    text: "Scopri un linguaggio, coltiva una passione, mettiti in gioco.",
+    cta: "Vai al modulo di iscrizione",
+  },
+  {
+    href: "/team#collabora",
+    title: "Dai una mano",
+    text: "Metti tempo, idee e competenze al servizio della comunità.",
+    cta: "Collabora con noi",
+  },
+  {
+    href: "mailto:ass.uttf@gmail.com",
+    title: "Costruiamo qualcosa",
+    text: "Sei una realtà del territorio? Parliamo del tuo progetto.",
+    cta: "Scrivi all’associazione",
+  },
+];
+
 type HomeSection = {
   id: PublicSectionId;
   /** Le sezioni senza kicker restano fuori dalla numerazione. */
@@ -295,32 +316,29 @@ export default function HomePageClient({
             </p>
           </div>
           <div className="participate-grid">
-            <Link href="/labs">
-              <span className="participate-number">01</span>
-              <h3>Partecipa a un lab</h3>
-              <p>
-                Scopri un linguaggio, coltiva una passione, mettiti in gioco.
-              </p>
-              <span>
-                Vai al modulo di iscrizione <ArrowUpRight size={19} />
-              </span>
-            </Link>
-            <Link href="/team#collabora">
-              <span className="participate-number">02</span>
-              <h3>Dai una mano</h3>
-              <p>Metti tempo, idee e competenze al servizio della comunità.</p>
-              <span>
-                Collabora con noi <ArrowUpRight size={19} />
-              </span>
-            </Link>
-            <a href="mailto:ass.uttf@gmail.com">
-              <span className="participate-number">03</span>
-              <h3>Costruiamo qualcosa</h3>
-              <p>Sei una realtà del territorio? Parliamo del tuo progetto.</p>
-              <span>
-                Scrivi all’associazione <ArrowUpRight size={19} />
-              </span>
-            </a>
+            {participateActions.map((action, index) => {
+              const content = (
+                <>
+                  <span className="participate-number">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{action.title}</h3>
+                  <p>{action.text}</p>
+                  <span>
+                    {action.cta} <ArrowUpRight size={19} />
+                  </span>
+                </>
+              );
+              return action.href.startsWith("mailto:") ? (
+                <a key={action.href} href={action.href}>
+                  {content}
+                </a>
+              ) : (
+                <Link key={action.href} href={action.href}>
+                  {content}
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -346,7 +364,9 @@ export default function HomePageClient({
               key={activity.slug}
             >
               <div className="activity-top">
-                <span className="card-index">0{index + 1}</span>
+                <span className="card-index">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
               </div>
               <span className="eyebrow">{activity.label}</span>
               <h3>{activity.title}</h3>

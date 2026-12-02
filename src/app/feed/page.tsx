@@ -80,6 +80,16 @@ const instagramPosts = [
   },
 ];
 
+const diaryActions = [
+  { kind: "link" as const, href: "/stream", label: "Video e live" },
+  { kind: "button" as const, label: "Ricevi aggiornamenti" },
+  {
+    kind: "link" as const,
+    href: "/feed/recensioni",
+    label: "Racconta la tua esperienza",
+  },
+];
+
 export default function FeedPage() {
   const [isNewsletterOpen, setIsNewsletterOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,24 +202,33 @@ export default function FeedPage() {
       />
       <div className="content-width">
         <section className="diary-actions" aria-label="Esplora e partecipa">
-          <Link href="/stream">
-            <span className="diary-action-index">01</span>
-            <span>Video e live</span>
-            <ArrowUpRight size={19} />
-          </Link>
-          <button
-            ref={newsletterTrigger}
-            onClick={() => setIsNewsletterOpen(true)}
-          >
-            <span className="diary-action-index">02</span>
-            <span>Ricevi aggiornamenti</span>
-            <ArrowUpRight size={19} />
-          </button>
-          <Link href="/feed/recensioni">
-            <span className="diary-action-index">03</span>
-            <span>Racconta la tua esperienza</span>
-            <ArrowUpRight size={19} />
-          </Link>
+          {diaryActions.map((action, index) => {
+            const content = (
+              <>
+                <span className="diary-action-index">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>{action.label}</span>
+                <ArrowUpRight size={19} />
+              </>
+            );
+            if (action.kind === "button") {
+              return (
+                <button
+                  key={action.label}
+                  ref={newsletterTrigger}
+                  onClick={() => setIsNewsletterOpen(true)}
+                >
+                  {content}
+                </button>
+              );
+            }
+            return (
+              <Link key={action.label} href={action.href!}>
+                {content}
+              </Link>
+            );
+          })}
         </section>
         <section className="instagram-section">
           <div className="section-heading">
