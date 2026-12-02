@@ -1,0 +1,58 @@
+name: CLS check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://test.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Start server
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3000 > /tmp/next-server.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server not ready on 127.0.0.1:3000"
+          cat /tmp/next-server.log
+          exit 1
+
+      - name: CLS measurement
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          node scripts/measure-cls.mjs \
+            --base http://127.0.0.1:3000 \
+            --routes /,/cookie,/team,/feed,/labs,/labs/graffiti \
+            --threshold 0.05 \
+            --widths 390,1440
+
+      - name: Server log on failure
+        if: failure()
+        run: cat /tmp/next-server.log

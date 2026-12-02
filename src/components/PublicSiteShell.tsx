@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -36,6 +36,59 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/riunioni") ||
     pathname.startsWith("/videochiamate");
   const menuOpen = menuPath === pathname;
+
+  // Ancore (semplificato): un solo scrollIntoView ritardato. Il CLS è ora ~0
+  // grazie al fallback Suspense, quindi il layout si stabilizza senza observer.
+  // Giro 1: aggancia non appena la destinazione esiste. Giro 2 (900 ms): safety
+  // net per lo streaming tardivo. Scroll secco. Il primo gesto dell'utente
+  // interrompe tutto.
+  useEffect(() => {
+    let rafId = 0;
+    let timer = 0;
+    let cancelled = false;
+
+    const align = () => {
+      let id = window.location.hash.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch {
+        // hash malformato: proviamo l'id così com'è
+      }
+      const target = id ? document.getElementById(id) : null;
+      if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+
+    const scheduleAlign = () => {
+      if (cancelled) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(align);
+    };
+
+    const cancel = () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      window.clearTimeout(timer);
+    };
+
+    const start = () => {
+      cancelled = false;
+      window.clearTimeout(timer);
+      scheduleAlign();
+      timer = window.setTimeout(scheduleAlign, 900);
+    };
+
+    start();
+    window.addEventListener("hashchange", start);
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    return () => {
+      cancel();
+      window.removeEventListener("hashchange", start);
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+    };
+  }, [pathname]);
 
   if ((pathname === "/bio" || pathname.startsWith("/bio/"))) return <div className="bio-surface">{children}</div>;
 
@@ -155,6 +208,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
                 alt="Under The Tower Factory"
                 width={180}
                 height={180}
+                priority
               />
               <p>
                 Cultura urbana.

@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import TeamEditor from "@/components/TeamEditor";
 import { loadTeam } from "@/lib/team-server";
 
-export default async function TeamPage() {
+async function TeamContent() {
   const { members, intro, ready } = await loadTeam();
   return (
     <main className="public-page">
@@ -33,5 +34,13 @@ export default async function TeamPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function TeamPage() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh" }} aria-hidden="true" />}>
+      <TeamContent />
+    </Suspense>
   );
 }

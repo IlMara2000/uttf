@@ -33,6 +33,9 @@ export default function WeeklyHours() {
   };
 
   const allClosed = hours !== null && hours.every((h) => !h.is_open);
+  // 1 = lunedì ... 7 = domenica, come `day_of_week` nel database.
+  const todayNumber = new Date().getDay() || 7;
+  const today = hours?.find((h) => h.day_of_week === todayNumber) ?? null;
 
   return (
     <div className="weekly-hours" id="orari">
@@ -40,29 +43,46 @@ export default function WeeklyHours() {
       <h3>Quando siamo aperti.</h3>
       <p>Passa quando ti pare: qui non serve prenotare niente.</p>
       {hours === null ? (
-        <p className="booking-note">Carico gli orari…</p>
+        <div className="weekly-hours-skeleton" role="status">
+          Carico gli orari…
+        </div>
       ) : allClosed ? (
         <p className="booking-note">
           Orari in aggiornamento. Scrivici a <a href="mailto:ass.uttf@gmail.com">ass.uttf@gmail.com</a> e ti
           diciamo quando siamo aperti.
         </p>
       ) : (
-        <table className="weekly-hours-table">
-          <thead>
-            <tr>
-              <th scope="col">Giorno</th>
-              <th scope="col">Orario</th>
-            </tr>
-          </thead>
-          <tbody>
-            {hours.map((h) => (
-              <tr key={h.day_of_week}>
-                <th scope="row">{WEEKDAYS[h.day_of_week - 1]}</th>
-                <td>{h.is_open ? ranges(h) || "Aperti — orari da aggiornare" : "Chiusi"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <p className="weekly-hours-today">
+            <span>Oggi · {WEEKDAYS[todayNumber - 1]}</span>
+            <strong>
+              {today === null
+                ? "Orari da aggiornare"
+                : today.is_open
+                  ? ranges(today) || "Orari da aggiornare"
+                  : "Chiuso"}
+            </strong>
+          </p>
+          <details className="weekly-hours-week">
+            <summary>Vedi tutta la settimana</summary>
+            <table className="weekly-hours-table">
+              <thead>
+                <tr>
+                  <th scope="col">Giorno</th>
+                  <th scope="col">Orario</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hours.map((h) => (
+                  <tr key={h.day_of_week}>
+                    <th scope="row">{WEEKDAYS[h.day_of_week - 1]}</th>
+                    <td>{h.is_open ? ranges(h) || "Aperti — orari da aggiornare" : "Chiusi"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
       )}
       <p className="booking-note">
         In occasione di eventi gli orari possono cambiare. Se vuoi andare sul sicuro, prenota uno slot o

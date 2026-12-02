@@ -102,6 +102,13 @@ export default function VisitSection({ kicker }: { kicker: ReactNode }) {
               </p>
             </div>
           )}
+          {mapLoaded && (
+            // Dopo il caricamento il placeholder sparisce: qui resta il modo per tornare sulla scelta.
+            <p className="visit-map-consent">
+              Mappa caricata.{" "}
+              <a href="/cookie#preferenze">Cambia le preferenze cookie</a>
+            </p>
+          )}
           <div className="visit-map-actions">
             <a className="clay-button light" href={directions} onClick={openDirections}>
               Come raggiungerci <ArrowUpRight size={18} />
