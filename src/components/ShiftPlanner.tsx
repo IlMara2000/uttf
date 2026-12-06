@@ -160,7 +160,7 @@ export default function ShiftPlanner() {
       ));
 
       if (rows.length === 0) {
-        alert('Questi turni sono gia stati inseriti.');
+        alert('Questi turni sono già stati inseriti.');
         return;
       }
 

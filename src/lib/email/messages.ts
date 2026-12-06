@@ -153,13 +153,6 @@ export function mirrorStallEmail(input: MirrorStallInput & Record<string, unknow
   };
 }
 
-// Alias per i nomi che il codice e i test possono usare.
-export const driveMirrorStallEmail = mirrorStallEmail;
-export const backupStallEmail = mirrorStallEmail;
-export const driveBackupStallEmail = mirrorStallEmail;
-export const driveStallEmail = mirrorStallEmail;
-export const stallEmail = mirrorStallEmail;
-export const copyStallEmail = mirrorStallEmail;
 
 export type AgentUnreachableInput = {
   to?: string;
@@ -189,6 +182,3 @@ export function agentUnreachableEmail(input: AgentUnreachableInput & Record<stri
   };
 }
 
-export const driveAgentUnreachableEmail = agentUnreachableEmail;
-export const agentOfflineEmail = agentUnreachableEmail;
-export const driveAgentOfflineEmail = agentUnreachableEmail;

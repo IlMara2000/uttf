@@ -92,7 +92,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/feed/recensioni',
     title: 'Recensioni',
-    description: 'Pareri, recensioni e feedback reali della community su laboratori, eventi e attivita Under The Tower Factory.',
+    description: 'Pareri, recensioni e feedback reali della community su laboratori, eventi e attività Under The Tower Factory.',
     changeFrequency: 'weekly',
     priority: 0.65,
   },

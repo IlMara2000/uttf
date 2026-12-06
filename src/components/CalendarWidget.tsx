@@ -44,7 +44,8 @@ export default function CalendarWidget() {
       .gte('deadline', start)
       .lte('deadline', end);
     
-    // 2. Fetch delle Activities dal NewActivityForm
+    // 2. Activities storiche del vecchio CRM: non hanno più un form di
+    // inserimento, ma quelle già in tabella restano visibili ed eliminabili.
     const { data: activities, error: activitiesError } = await supabase
       .from('activities')
       .select('*')
@@ -146,7 +147,7 @@ export default function CalendarWidget() {
   };
 
   const getEventLabel = (event: CalendarEvent) => {
-    if (event.eventType === 'activity') return 'Attivita';
+    if (event.eventType === 'activity') return 'Attività';
     if (event.eventType === 'google') return 'Google Calendar';
     return isShiftTask(event) ? 'Turno in sede' : 'Task';
   };

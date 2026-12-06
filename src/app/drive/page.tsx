@@ -298,7 +298,7 @@ export default function DrivePage() {
       const removed = result.removed ?? 0;
       setUploadStatus(
         `✓ Hardisk analizzato: ${result.synced ?? 0} file${
-          removed > 0 ? `, ${removed} non più presenti tolti dall’elenco` : ', nessun file rimosso'
+          removed > 0 ? `, ${removed} non più presenti tolti dall’elenco` : ', nessun file rimosso'
         }`,
       );
     } catch (syncError) {

@@ -151,12 +151,6 @@ export async function sendMirrorStallEmail(
   );
 }
 
-export const sendDriveMirrorStallEmail = sendMirrorStallEmail;
-export const sendBackupStallEmail = sendMirrorStallEmail;
-export const sendDriveBackupStallEmail = sendMirrorStallEmail;
-export const sendDriveStallEmail = sendMirrorStallEmail;
-export const sendStallEmail = sendMirrorStallEmail;
-export const sendCopyStallEmail = sendMirrorStallEmail;
 
 export type DriveAgentUnreachableEmailInput = {
   error?: string | null;
@@ -175,6 +169,3 @@ export async function sendAgentUnreachableEmail(
   );
 }
 
-export const sendDriveAgentUnreachableEmail = sendAgentUnreachableEmail;
-export const sendAgentOfflineEmail = sendAgentUnreachableEmail;
-export const sendDriveAgentOfflineEmail = sendAgentUnreachableEmail;
