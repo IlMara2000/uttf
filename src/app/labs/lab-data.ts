@@ -60,6 +60,3 @@ export const labCategories: LabCategory[] = [
   },
 ];
 
-export function getLabCategory(slug: string) {
-  return labCategories.find((lab) => lab.slug === slug);
-}

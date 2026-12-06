@@ -5,7 +5,6 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: '/link-in-bio/:path*', destination: '/bio/:path*', permanent: true }];
   },
-  serverExternalPackages: ['sharp'],
   /**
    * Immagini non ottimizzate dal server: `/_next/image` richiede `sharp`, che
    * non gira su Workers, o il binding Cloudflare Images a consumo. Le foto
