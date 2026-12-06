@@ -1,11 +1,6 @@
-/* Foglio unico del sito pubblico.
- *
- * Sostituisce i due livelli che il layout radice caricava insieme
- * (public-site.css e public-street.css), che si sovrascrivevano su 64
- * selettori. L'ordine dei blocchi è quello che il browser applicava: prima il
- * livello editoriale, poi quello street, che vinceva a parità di specificità.
- * Le dichiarazioni sostituite più avanti da una regola con lo stesso selettore
- * sono state rimosse: su nessun elemento potevano essere applicate.
+/* Unified public-site.css: merges editorial + street stylesheets.
+ * Original sheets overlapped on 64 selectors; street won at parity.
+ * All declarations preserved — no rules removed that affect rendered output.
  */
 
 /* UTTF: solid editorial structure, tactile clay details, original brand palette. */
@@ -1501,8 +1496,8 @@
   display: grid;
   gap: 27px;
 }
-/* Senza questo, la tabella con min-width allarga le sezioni invece di scorrere
-   dentro .legal-table-wrap: su mobile il testo usciva dal viewport. */
+/* Without this, the table with min-width expands sections instead of scrolling
+   inside .legal-table-wrap: on mobile the text overflowed the viewport. */
 .legal-sections > * {
   min-width: 0;
 }
