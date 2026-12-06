@@ -38,17 +38,17 @@ export const publicSections: PublicSection[] = [
     },
   },
   {
-    id: "partecipa",
-    kicker: {
-      title: "Fanne parte",
-      subtitle: "Il prossimo passo è il tuo.",
-    },
-  },
-  {
     id: "diario",
     kicker: {
       title: "Diario della Factory",
       subtitle: "Storie, incontri, prossimi passi.",
+    },
+  },
+  {
+    id: "partecipa",
+    kicker: {
+      title: "Fanne parte",
+      subtitle: "Il prossimo passo è il tuo.",
     },
   },
   {
