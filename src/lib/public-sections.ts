@@ -30,6 +30,14 @@ export type PublicSection = {
 
 export const publicSections: PublicSection[] = [
   {
+    id: "mappa",
+    kicker: {
+      title: "Mappa",
+      subtitle: "Dove ci puoi trovare",
+      className: "visit-kicker",
+    },
+  },
+  {
     id: "partecipa",
     kicker: {
       title: "Fanne parte",
@@ -58,14 +66,6 @@ export const publicSections: PublicSection[] = [
     },
   },
   { id: "comunita", label: "Comunità" },
-  {
-    id: "mappa",
-    kicker: {
-      title: "Mappa",
-      subtitle: "Dove ci puoi trovare",
-      className: "visit-kicker",
-    },
-  },
 ];
 
 /**
