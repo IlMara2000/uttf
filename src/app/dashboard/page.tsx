@@ -559,7 +559,7 @@ const activeSection = managementSections.find((section) => section.key === activ
         </nav>
       </header>
 
-      <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth p-3 pb-24 md:p-6 md:pb-12">
+      <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth p-3 pb-10 md:p-6 md:pb-12">
         <div className="mx-auto grid min-w-0 max-w-7xl gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
           <aside className="staff-sidebar max-lg:hidden h-fit min-w-0 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3 shadow-lg shadow-black/20 backdrop-blur-md lg:sticky lg:top-[4.5rem] lg:self-start">
             <div className="mb-3 rounded-xl border border-zinc-800/60 bg-zinc-950/50 p-4">

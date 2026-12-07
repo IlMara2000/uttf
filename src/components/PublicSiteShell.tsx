@@ -7,7 +7,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { MotionConfig } from "framer-motion";
-import MobileNav from "./MobileNav";
 import FactoryMotion from "./FactoryMotion";
 import FloatingMenuToggle from "./FloatingMenuToggle";
 import floatingMenuStyles from "./FloatingMenuToggle.module.css";
@@ -95,7 +94,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
   if (isManagement)
     return (
       <MotionConfig reducedMotion="user">
-        <div className="management-site">{children}<MobileNav /></div>
+        <div className="management-site">{children}</div>
       </MotionConfig>
     );
 

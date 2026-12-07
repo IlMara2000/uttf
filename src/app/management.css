@@ -119,16 +119,6 @@
 
   /* La tab attiva dice già "Panoramica": il kicker dentro l'hero ripeteva. */
   .management-site .staff-overview-kicker { display: none; }
-
-  /* Barra rapida del gestionale: in basso a destra e più compatta, così non
-     copre il centro delle card mentre si lavora. */
-  .management-site .staff-quicknav {
-    justify-content: flex-end;
-    padding-inline: 12px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  }
-  .management-site .staff-quicknav > nav > a,
-  .management-site .staff-quicknav > nav > button { width: 48px; height: 48px; }
 }
 
 @media (max-width: 767px) {
