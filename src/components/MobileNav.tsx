@@ -18,7 +18,7 @@ export default function MobileNav() {
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-0 right-0 z-[100] flex justify-center px-6">
+    <div className="staff-quicknav pointer-events-none fixed bottom-4 left-0 right-0 z-[100] flex justify-center px-6">
       <nav aria-label="Navigazione rapida" className={`pointer-events-auto flex items-center justify-center rounded-full border shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-colors duration-200 ${expanded ? 'gap-1.5 border-white/10 bg-black/90 p-[9px] backdrop-blur-md' : 'border-[#FF914D] bg-[#FF914D]'}`}>
         {!expanded ? (
           <button

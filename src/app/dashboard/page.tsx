@@ -27,7 +27,9 @@ import {
   Phone,
   ShieldCheck,
   Video,
+  Link2,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -408,6 +410,7 @@ export default function Dashboard() {
       subtitle: 'Numeri, stato operativo e scorciatoie',
       icon: <BarChart3 size={18} />,
       action: () => setActiveView('menu'),
+      inPage: true,
     },
     {
       key: 'calendar' as ActiveView,
@@ -415,6 +418,7 @@ export default function Dashboard() {
       subtitle: 'Calendario e gestione task',
       icon: <CalendarDays size={18} />,
       action: () => setActiveView('calendar'),
+      inPage: true,
     },
     {
       key: 'publish' as ActiveView,
@@ -422,6 +426,7 @@ export default function Dashboard() {
       subtitle: 'Pubblica e gestisci i contenuti',
       icon: <Layers size={18} />,
       action: () => setActiveView('publish'),
+      inPage: true,
     },
     {
       key: 'drive' as ActiveView,
@@ -429,6 +434,7 @@ export default function Dashboard() {
       subtitle: 'Foto e video sul disco locale',
       icon: <HardDrive size={18} />,
       action: () => router.push('/drive'),
+      inPage: false,
     },
     {
       key: 'notes' as ActiveView,
@@ -436,6 +442,7 @@ export default function Dashboard() {
       subtitle: 'Gestisci rime, note e allegati',
       icon: <FileText size={18} />,
       action: () => setActiveView('notes'),
+      inPage: true,
     },
     {
       key: 'registrations',
@@ -443,6 +450,7 @@ export default function Dashboard() {
       subtitle: 'Iscrizioni, risposte e autorizzazioni',
       icon: <FileText size={18} />,
       action: () => router.push('/dashboard/iscrizioni'),
+      inPage: false,
     },
     {
       key: 'newsletter' as ActiveView,
@@ -450,6 +458,7 @@ export default function Dashboard() {
       subtitle: 'Database contatti',
       icon: <Users size={18} />,
       action: () => setActiveView('newsletter'),
+      inPage: true,
     },
     {
       key: 'reviews' as ActiveView,
@@ -457,6 +466,7 @@ export default function Dashboard() {
       subtitle: 'Controlla ed elimina le review',
       icon: <Star size={18} />,
       action: () => setActiveView('reviews'),
+      inPage: true,
     },
     {
       key: 'video',
@@ -464,8 +474,19 @@ export default function Dashboard() {
       subtitle: 'Chiama lo staff in browser',
       icon: <Video size={18} />,
       action: () => router.push('/videochiamate'),
+      inPage: false,
     },
   ]
+
+  // Sul telefono restano in vista solo i moduli che si aprono dentro la pagina:
+  // l'elenco completo (9 voci) occupava due schermate prima di arrivare ai dati.
+  const mobileSections = managementSections.filter((section) => section.inPage);
+  const externalTools = [
+    { href: '/drive', label: 'Drive', hint: 'Foto e video', icon: <HardDrive size={16} /> },
+    { href: '/videochiamate', label: 'VideoCall', hint: 'Chiama lo staff', icon: <Video size={16} /> },
+    { href: '/dashboard/iscrizioni', label: 'Risposte lab', hint: 'Iscrizioni', icon: <FileText size={16} /> },
+    { href: '/bio', label: 'Link in bio', hint: 'Canali e link', icon: <Link2 size={16} /> },
+  ];
   
 const activeSection = managementSections.find((section) => section.key === activeView) ?? managementSections[0];
 
@@ -496,7 +517,7 @@ const activeSection = managementSections.find((section) => section.key === activ
             <h1 className="text-base font-black italic tracking-tight uppercase md:text-lg">
               UTTF / <span className="text-[#FF914D]">STAFF</span>
             </h1>
-            <span className="mt-0.5 block truncate text-xs text-zinc-500">{userEmail}</span>
+            <span className="mt-0.5 block truncate text-[11px] text-zinc-500 lg:text-xs">{userEmail}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <AccountSettings />
@@ -510,11 +531,37 @@ const activeSection = managementSections.find((section) => section.key === activ
             </button>
           </div>
         </div>
+        {/* Telefono e tablet: una riga di tab al posto della colonna dei moduli.
+            Le sezioni si aprono nella stessa pagina, senza ricaricare. */}
+        <nav
+          className="staff-mobile-tabs mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2 md:px-6 lg:hidden"
+          aria-label="Sezioni del gestionale"
+        >
+          {mobileSections.map((section) => {
+            const isActive = activeView === section.key;
+            return (
+              <button
+                key={section.key}
+                type="button"
+                onClick={section.action}
+                aria-current={isActive ? 'page' : undefined}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-[#FF914D] text-zinc-950'
+                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'
+                }`}
+              >
+                {section.icon}
+                {section.title}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth p-4 pb-10 md:p-6 md:pb-12">
-        <div className="mx-auto grid min-w-0 max-w-7xl gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
-          <aside className="staff-sidebar h-fit min-w-0 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3 shadow-lg shadow-black/20 backdrop-blur-md lg:sticky lg:top-[4.5rem] lg:self-start">
+      <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth p-3 pb-24 md:p-6 md:pb-12">
+        <div className="mx-auto grid min-w-0 max-w-7xl gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
+          <aside className="staff-sidebar max-lg:hidden h-fit min-w-0 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3 shadow-lg shadow-black/20 backdrop-blur-md lg:sticky lg:top-[4.5rem] lg:self-start">
             <div className="mb-3 rounded-xl border border-zinc-800/60 bg-zinc-950/50 p-4">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Gestionale</p>
               <h2 className="mt-1 text-sm font-semibold text-white">Area operativa</h2>
@@ -573,33 +620,50 @@ const activeSection = managementSections.find((section) => section.key === activ
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                className="min-w-0 space-y-6"
+                className="min-w-0 space-y-4 lg:space-y-6"
               >
             {activeView !== 'menu' ? (
-              <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/25 p-5 shadow-sm shadow-black/20 backdrop-blur-md md:p-6">
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Modulo</p>
-                    <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white md:text-3xl">
+              <div
+                className={`rounded-xl border border-zinc-800/80 bg-zinc-900/25 p-4 shadow-sm shadow-black/20 backdrop-blur-md lg:rounded-2xl lg:p-6 ${
+                  // Su telefono la tab attiva dice già quale modulo è aperto: la
+                  // testata resta solo dove contiene qualcosa (ricerca ed export).
+                  activeView === 'newsletter' ? '' : 'max-lg:hidden'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3 lg:flex-row lg:items-end">
+                  <div className="min-w-0">
+                    <p className="max-lg:hidden text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Modulo</p>
+                    <h2 className="truncate text-lg font-bold tracking-tight text-white lg:mt-1.5 lg:text-3xl">
                       {activeSection.title}
                     </h2>
                   </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <button type="button" onClick={() => setActiveView('menu')} className={BTN_SECONDARY}>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" onClick={() => setActiveView('menu')} className={`${BTN_SECONDARY} max-lg:hidden`}>
                       <ArrowLeft size={16} className="shrink-0" /> Panoramica
                     </button>
-                    <button
-                      type="button"
-                      onClick={fetchDashboardOverview}
-                      className={BTN_PRIMARY}
-                      disabled={dashboardRefreshing}
-                    >
-                      <RefreshCw size={16} className={dashboardRefreshing ? 'shrink-0 animate-spin' : 'shrink-0'} />
-                      Aggiorna
-                    </button>
+                    {/* Su telefono il refresh dei numeri resta nella Panoramica:
+                        qui aggiornerebbe solo le KPI, non il modulo aperto. */}
+                    <div className="max-lg:hidden">
+                      <button
+                        type="button"
+                        onClick={fetchDashboardOverview}
+                        className={BTN_PRIMARY}
+                        disabled={dashboardRefreshing}
+                      >
+                        <RefreshCw size={16} className={dashboardRefreshing ? 'shrink-0 animate-spin' : 'shrink-0'} />
+                        Aggiorna
+                      </button>
+                    </div>
                     {activeView === 'newsletter' && (
-                      <button type="button" onClick={exportCSV} className={BTN_PRIMARY}>
-                        <Download size={16} className="shrink-0" /> Esporta CSV
+                      <button
+                        type="button"
+                        onClick={exportCSV}
+                        className={`${BTN_PRIMARY} px-3 lg:px-4`}
+                        aria-label="Esporta gli iscritti in CSV"
+                        title="Esporta CSV"
+                      >
+                        <Download size={16} className="shrink-0" />
+                        <span className="max-lg:hidden">Esporta CSV</span>
                       </button>
                     )}
                   </div>
@@ -622,10 +686,10 @@ const activeSection = managementSections.find((section) => section.key === activ
           <div className="flex flex-col gap-6">
 
 
-            <section className="staff-overview rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm shadow-black/25 backdrop-blur-md md:p-8">
+            <section className="staff-overview rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 shadow-sm shadow-black/25 backdrop-blur-md md:p-8">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div className="space-y-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Panoramica</p>
+                  <p className="staff-overview-kicker text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Panoramica</p>
                   <div>
                     <h2 className="text-2xl font-bold tracking-tight text-white md:text-3xl lg:text-4xl">
                       La Factory, al lavoro.
@@ -649,7 +713,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                   <button
                     type="button"
                     onClick={() => router.push('/videochiamate')}
-                    className={BTN_SECONDARY}
+                    className={`${BTN_SECONDARY} max-lg:hidden`}
                   >
                     <Video size={16} className="shrink-0" /> VideoCall
                   </button>
@@ -667,7 +731,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                 </div>
               </div>
 
-              <div className="mt-8 grid min-w-0 grid-cols-1 hover-lift sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="staff-stats mt-5 grid min-w-0 grid-cols-2 hover-lift md:mt-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {(
                   [
                     { label: 'Post', value: overview.publications },
@@ -704,7 +768,7 @@ const activeSection = managementSections.find((section) => section.key === activ
             </section>
 
             <section className="min-w-0">
-              <div className="flex flex-col gap-6 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
+              <div className="flex flex-col gap-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-4 shadow-sm backdrop-blur-md md:gap-6 md:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-widest text-[#FF914D]">Attività</p>
@@ -764,6 +828,31 @@ const activeSection = managementSections.find((section) => section.key === activ
                     </div>
                   )}
                 </div>
+              </div>
+            </section>
+
+            {/* Sul telefono i moduli che cambiano pagina restano raggiungibili
+                qui in fondo, senza occupare la riga delle tab. */}
+            <section className="lg:hidden" aria-labelledby="altri-strumenti">
+              <h3 id="altri-strumenti" className="text-[11px] font-semibold uppercase tracking-widest text-[#FF914D]">
+                Altri strumenti
+              </h3>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {externalTools.map((tool) => (
+                  <Link
+                    key={tool.href}
+                    href={tool.href}
+                    className="flex min-h-[3.25rem] items-center gap-3 rounded-xl border border-zinc-800/70 bg-zinc-950/40 px-3 py-2 transition-colors hover:border-zinc-700 hover:bg-zinc-900/40"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-800/60 text-[#FF914D]">
+                      {tool.icon}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-zinc-100">{tool.label}</span>
+                      <span className="block truncate text-[11px] text-zinc-500">{tool.hint}</span>
+                    </span>
+                  </Link>
+                ))}
               </div>
             </section>
           </div>
@@ -851,13 +940,13 @@ const activeSection = managementSections.find((section) => section.key === activ
                 <button
                   type="button"
                   onClick={() => router.push('/dashboard/outputs')}
-                  className="group flex min-h-[14rem] h-fit min-w-0 flex-col justify-between rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 text-left text-white shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#FF914D]/30 hover:bg-zinc-900/35"
+                  className="group flex min-h-[9rem] h-fit min-w-0 flex-col justify-between gap-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-5 text-left text-white shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#FF914D]/30 hover:bg-zinc-900/35 lg:min-h-[14rem] lg:p-6"
                 >
                   <span className="text-[10px] font-black uppercase tracking-[0.35em] text-[#FF914D]">
                     Archivio
                   </span>
-                  <span className="text-3xl font-black uppercase italic leading-none tracking-tighter text-white">
-                    Clicca per aprire l&apos;archivio post
+                  <span className="text-lg font-black uppercase italic leading-tight tracking-tight text-white lg:text-3xl lg:leading-none lg:tracking-tighter">
+                    Apri l&apos;archivio post
                   </span>
                   <span className="text-sm font-semibold text-zinc-500 group-hover:text-zinc-300">
                     Controlla e gestisci i contenuti pubblicati
@@ -874,7 +963,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                   </p>
                 )}
 
-                <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
+                <div className="staff-stats grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3">
                     <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{subscribers.length}</p>
@@ -954,8 +1043,8 @@ const activeSection = managementSections.find((section) => section.key === activ
                   <div className="space-y-5 rounded-2xl border border-zinc-800/80 bg-zinc-900/20 p-6 shadow-sm backdrop-blur-md">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <h2 className="text-sm font-semibold text-[#FF914D]">Recensioni</h2>
-                        <p className="mt-1 text-xs text-zinc-500">Ricerca e filtri per fascia di voto.</p>
+                        <h2 className="max-lg:hidden text-sm font-semibold text-[#FF914D]">Recensioni</h2>
+                        <p className="text-xs text-zinc-500 lg:mt-1">Ricerca e filtri per fascia di voto.</p>
                       </div>
                       <span className="rounded-lg border border-zinc-800/80 bg-zinc-950/50 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-zinc-400">
                         {reviews.length} totali
@@ -995,7 +1084,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                     </div>
                   </div>
 
-                  <div className="grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3 2xl:items-start">
+                  <div className="staff-stats grid min-w-0 grid-cols-1 gap-3 hover-lift sm:grid-cols-3 2xl:items-start">
                     <div className={KPI_CARD}>
                       <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">Totale</p>
                       <p className="mt-1 text-3xl font-bold tabular-nums text-white">{reviews.length}</p>

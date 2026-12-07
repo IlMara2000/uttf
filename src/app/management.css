@@ -99,3 +99,40 @@
   .management-site .staff-footer span { max-width: 140px; }
 }
 .management-site .glass-panel { border: 1px solid #424242; border-radius: 4px; box-shadow: none; background: #222; }
+
+/* ── Gestionale su telefono e tablet ──────────────────────────────────────
+ * Sotto i 1024px la colonna dei moduli lascia il posto a una riga di tab:
+ * intestazione compatta, tab scorrevoli, contenuti subito visibili. */
+@media (max-width: 1023px) {
+  .management-site .staff-header > div { min-height: 56px; }
+  .management-site .staff-header h1 { font-size: 16px; }
+  .management-site .staff-mobile-tabs { scrollbar-width: none; overscroll-behavior-x: contain; }
+  .management-site .staff-mobile-tabs::-webkit-scrollbar { display: none; }
+  .management-site .staff-overview h2 { font-size: 28px; }
+  .management-site .staff-footer { padding: 20px 0 32px; margin-top: 24px; gap: 14px; }
+  .management-site .staff-footer img { width: 44px; height: 44px; }
+
+  /* Intestazione e tab restano in alto: la radice usa overflow-x: hidden, che
+     rende l'elemento un contenitore di scorrimento e faceva scorrere via
+     l'intestazione sticky. Nessun overflow orizzontale con questa modifica. */
+  .management-site [data-page="dashboard"] { overflow-x: visible; }
+
+  /* La tab attiva dice già "Panoramica": il kicker dentro l'hero ripeteva. */
+  .management-site .staff-overview-kicker { display: none; }
+
+  /* Barra rapida del gestionale: in basso a destra e più compatta, così non
+     copre il centro delle card mentre si lavora. */
+  .management-site .staff-quicknav {
+    justify-content: flex-end;
+    padding-inline: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .management-site .staff-quicknav > nav > a,
+  .management-site .staff-quicknav > nav > button { width: 48px; height: 48px; }
+}
+
+@media (max-width: 767px) {
+  /* Tre numeri in una riga sola non si leggono: due per riga, l'ultimo largo. */
+  .management-site .staff-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .management-site .staff-stats > :last-child { grid-column: span 2; }
+}

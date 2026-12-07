@@ -31,7 +31,7 @@
 
   .dock {
     position: absolute;
-    right: calc(40px - 248px + env(safe-area-inset-right, 0px));
+    right: calc(20px - 248px + env(safe-area-inset-right, 0px));
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
@@ -103,9 +103,14 @@
     border-right: 1px solid rgb(255 255 255 / 18%);
   }
 
-  .restore { width: 100%; padding: 0 4px; }
-  .dock[data-edge="left"] .restore { justify-content: flex-end; }
-  .dock[data-edge="right"] .restore { justify-content: flex-start; }
+  /* Agganciata, la barra resta larga 248px ma se ne vede solo la linguetta:
+     la presa è dimensionata sulla parte visibile, così il chevron resta
+     centrato invece di finire tagliato dal bordo. */
+  .dock[data-edge] { padding: 0; }
+  .dock[data-edge] .restore { flex: 0 0 20px; width: 20px; padding: 0; }
+  .dock[data-edge] .restore svg { width: 18px; height: 18px; }
+  .dock[data-edge="left"] .restore { margin-left: auto; }
+  .dock[data-edge="right"] .restore { margin-right: auto; }
   .dock[data-dragging="true"] .grip,
   .dock[data-dragging="true"] .restore { cursor: grabbing; }
   .dock :focus-visible { outline: 2px solid var(--paper, #fff); outline-offset: -3px; }

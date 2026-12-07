@@ -8,7 +8,10 @@ import styles from "./FloatingMenuToggle.module.css";
 type Position = { x: number; y: number; edge: "left" | "right" | null };
 const WIDTH = 248;
 const HEIGHT = 64;
-const PEEK = 40;
+// Larghezza della linguetta agganciata. Le pagine pubbliche chiudono i
+// contenuti 20px prima del bordo destro: con questa misura la presa resta nel
+// margine e non copre link né pulsanti.
+const PEEK = 20;
 const MARGIN = 16;
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(value, Math.max(min, max)));
