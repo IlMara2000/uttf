@@ -31,7 +31,7 @@
 
   .dock {
     position: absolute;
-    right: max(16px, env(safe-area-inset-right, 0px));
+    right: calc(40px - 248px + env(safe-area-inset-right, 0px));
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;

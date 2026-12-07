@@ -60,9 +60,10 @@ export default function FloatingMenuToggle({
   function start(event: PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0) return;
     const rect = dock.current!.getBoundingClientRect();
+    const { width } = bounds();
     gesture.current = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
-      origin: position ?? { x: rect.left, y: rect.top, edge: null }, moved: false,
+      origin: position ?? { x: width - PEEK, y: rect.top, edge: "right" }, moved: false,
     };
     suppressClick.current = false;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -109,13 +110,17 @@ export default function FloatingMenuToggle({
   }
 
   function restore() {
-    const { width } = bounds();
-    setPosition((current) => current && ({
+    const { width, bottom } = bounds();
+    setPosition((current) => current ? {
       ...current, edge: null, x: clamp(current.x, MARGIN, width - WIDTH - MARGIN),
-    }));
+    } : {
+      x: width - WIDTH - MARGIN, y: bottom, edge: null,
+    });
   }
 
-  const tucked = position?.edge;
+  // Senza una posizione salvata la barra resta agganciata al bordo destro:
+  // da estesa coprirebbe i link dell'hero sulle viewport basse.
+  const tucked = position ? position.edge : "right";
   const dragHandlers = {
     onPointerDown: start,
     onPointerMove: move,
