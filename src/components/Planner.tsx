@@ -305,7 +305,7 @@ export default function Planner() {
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                 <div className="overflow-x-auto border-t border-white/5">
                   <table className="w-full text-left min-w-[700px]">
-                    <thead><tr className="text-[8px] font-mono text-zinc-500 uppercase border-b border-white/5 tracking-widest"><th className="p-3 pl-6 w-10">#</th><th className="p-3">Attivita</th><th className="p-3 text-center">Referente</th><th className="p-3 text-center">Status</th><th className="p-3 text-center">Prio</th><th className="p-3 text-center">Data</th><th className="p-3 text-center w-10">Del</th></tr></thead>
+                    <thead><tr className="text-[8px] font-mono text-zinc-500 uppercase border-b border-white/5 tracking-widest"><th className="p-3 pl-6 w-10">#</th><th className="p-3">Attività</th><th className="p-3 text-center">Referente</th><th className="p-3 text-center">Status</th><th className="p-3 text-center">Prio</th><th className="p-3 text-center">Data</th><th className="p-3 text-center w-10">Del</th></tr></thead>
                     <tbody>{completedTasks.map((task, idx) => <TaskRow key={task.id} task={task} index={idx} />)}</tbody>
                   </table>
                 </div>

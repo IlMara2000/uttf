@@ -81,7 +81,7 @@ export type DriveAlertState = {
   error: string | null;
 };
 
-/** Stato senza asset: gli URL firmati restano quelli gia' caricati dalla pagina. */
+/** Stato senza asset: gli URL firmati restano quelli già caricati dalla pagina. */
 export type DriveStatusPayload = {
   folders: DriveFolderSummary[];
   totals: { assets: number; bytes: number };

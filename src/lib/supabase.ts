@@ -17,10 +17,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
  * Supabase conta i refresh (150/ora per IP) sullo stesso budget del login con
  * password. Con la sessione scaduta il client riprova da solo: getSession()
  * refresha e il ticker di auto-refresh ci riprova ogni 30 secondi, quindi un
- * endpoint saturo resta saturo e lo staff non entra piu' nemmeno con la password
+ * endpoint saturo resta saturo e lo staff non entra più nemmeno con la password
  * giusta. Un fallimento basta: si bloccano i tentativi successivi per un cooldown
  * condiviso tra le tab e si risponde con l'errore di refresh token invalido che
- * gotrue conosce, cosi' il client scarta la sessione e l'app torna al login.
+ * gotrue conosce, così il client scarta la sessione e l'app torna al login.
  */
 const BLOCK_KEY = 'uttf:auth-refresh-blocked-until';
 const COOLDOWN_MS = 5 * 60_000;
@@ -37,7 +37,7 @@ function blockRefresh() {
   window.localStorage.setItem(BLOCK_KEY, String(Date.now() + COOLDOWN_MS));
 }
 
-/** Un login riuscito porta una sessione nuova: il cooldown di un refresh vecchio non serve piu'. */
+/** Un login riuscito porta una sessione nuova: il cooldown di un refresh vecchio non serve più. */
 export function clearRefreshBlock() {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(BLOCK_KEY);

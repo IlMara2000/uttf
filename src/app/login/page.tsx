@@ -90,7 +90,9 @@ export default function LoginPage() {
   // Schermata di caricamento iniziale mentre verifica se sei già loggato
   if (isCheckingSession) {
     return (
-      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center p-6 gap-4">
+      <div className="staff-login-loading min-h-screen bg-transparent flex flex-col items-center justify-center p-6 gap-4">
+        {/* Il ritorno al sito resta disponibile anche mentre si verifica la sessione. */}
+        <Link href="/" className="staff-back">Torna al sito</Link>
         <Loader2 className="animate-spin text-[#FF914D]" size={40} />
         <p className="text-zinc-500 font-mono text-[10px] tracking-widest uppercase animate-pulse">
           Verifica della sessione…

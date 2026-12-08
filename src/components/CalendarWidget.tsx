@@ -200,7 +200,7 @@ export default function CalendarWidget() {
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-white" />
-            Attivita
+                            Attività
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-[3px] bg-[#00C2FF]" />

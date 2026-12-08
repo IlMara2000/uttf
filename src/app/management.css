@@ -64,6 +64,9 @@
 .management-site .staff-login h1 span { color: transparent; -webkit-text-stroke: 1px #141414; }
 .management-site .staff-login-intro p { max-width: 300px; font-size: 16px; line-height: 1.6; }
 .management-site .staff-back { margin-top: 40px; text-decoration: underline; text-underline-offset: 5px; font-size: 14px; }
+/* Il ritorno al sito resta a schermo anche durante il controllo della sessione. */
+.management-site .staff-login-loading { position: relative; padding-top: 72px; }
+.management-site .staff-login-loading .staff-back { position: absolute; top: 24px; left: 28px; margin-top: 0; }
 .management-site .staff-login-panel { align-self: center; width: min(100% - 64px, 420px); margin: 60px auto 120px; }
 .management-site .staff-login-panel .staff-kicker { color: #ff914d; }
 .management-site .staff-login-panel h2 { font-size: clamp(32px, 3vw, 46px); font-weight: 700; letter-spacing: -.05em; margin: 14px 0; }

@@ -15,7 +15,7 @@ import {
 } from '@/lib/drive-model';
 
 /** Tutto lo stato del drive che non dipende dalle firme degli URL.
- * Sta qui perche' lo usano sia /api/drive sia /api/drive/status: la pagina puo'
+ * Sta qui perché lo usano sia /api/drive sia /api/drive/status: la pagina può
  * aggiornare numeri e stato senza rigenerare le firme delle anteprime. */
 
 const AGENT_TIMEOUT_MS = 8000;

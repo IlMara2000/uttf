@@ -5,7 +5,7 @@ const artworks = [
     type: "Urban Canvas",
     image: "/instagram/post1.jpeg",
     description:
-      "Opera nata dal territorio, tra segni rapidi, materia urbana e identita locale. Un frammento visivo della factory lasciato respirare a pochi passi da casa.",
+      "Opera nata dal territorio, tra segni rapidi, materia urbana e identità locale. Un frammento visivo della factory lasciato respirare a pochi passi da casa.",
     techniques: ["Street Art", "Mixed Media", "Local Roots"],
     tags: ["KM0", "URBAN", "COMMUNITY"],
   },

@@ -50,7 +50,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/labs/rap-fcktory',
     title: 'RAPF*CKTORY',
-    description: 'Dettagli del laboratorio RAPF*CKTORY: scrittura, flow, presenza live e identita artistica dentro Under The Tower Factory.',
+    description: 'Dettagli del laboratorio RAPF*CKTORY: scrittura, flow, presenza live e identità artistica dentro Under The Tower Factory.',
     changeFrequency: 'monthly',
     priority: 0.65,
   },
@@ -85,7 +85,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/galleria',
     title: 'Arte a KM 0',
-    description: 'Galleria d arte a km 0 con opere, processi creativi, artisti locali e contributi visuali nati nel territorio.',
+    description: "Galleria d'arte a km 0 con opere, processi creativi, artisti locali e contributi visuali nati nel territorio.",
     changeFrequency: 'monthly',
     priority: 0.75,
   },
@@ -127,7 +127,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/terms',
     title: 'Termini e condizioni',
-    description: 'Termini, condizioni e regole d uso del sito Under The Tower Factory.',
+    description: "Termini, condizioni e regole d'uso del sito Under The Tower Factory.",
     changeFrequency: 'yearly',
     priority: 0.3,
   },
@@ -248,7 +248,7 @@ export const organizationJsonLd = {
       '@type': 'Offer',
       itemOffered: {
         '@type': 'Service',
-        name: 'Laboratori rap, musica e creativita urbana',
+        name: 'Laboratori rap, musica e creatività urbana',
         description: 'Rap, scrittura, incontri e iniziative sporadiche RASTAPOWER e graffiti. Attività aperte a tutti.',
       },
     },

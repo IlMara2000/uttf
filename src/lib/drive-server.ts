@@ -30,7 +30,7 @@ export function driveAgentUrl() {
 }
 
 /** Service token di Cloudflare Access: lo presenta il server Next al tunnel.
- * Il browser non lo vede mai e il disco non e' raggiungibile senza. */
+ * Il browser non lo vede mai e il disco non è raggiungibile senza. */
 function accessHeaders(): Record<string, string> {
   const headers: Record<string, string> = {};
 
@@ -146,10 +146,10 @@ export async function fetchAgentIndex() {
       rescanError = typeof body?.error === 'string' ? body.error : `HTTP ${rescan.status}`;
     }
   } catch {
-    /* analisi lunga o agente non aggiornato: si prosegue con l'indice che c'e' */
+    /* analisi lunga o agente non aggiornato: si prosegue con l'indice che c'è */
   }
   if (rescanError) {
-    throw new DriveError(`Analisi dell'hardisk non riuscita: ${rescanError}`, 502);
+    throw new DriveError(`Analisi dell'hard disk non riuscita: ${rescanError}`, 502);
   }
 
   let response: Response;

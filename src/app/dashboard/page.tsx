@@ -439,7 +439,7 @@ export default function Dashboard() {
     {
       key: 'notes' as ActiveView,
       title: 'Note',
-      subtitle: 'Gestisci rime, note e allegati',
+      subtitle: 'Gestisci note e allegati',
       icon: <FileText size={18} />,
       action: () => setActiveView('notes'),
       inPage: true,
@@ -463,7 +463,7 @@ export default function Dashboard() {
     {
       key: 'reviews' as ActiveView,
       title: 'Recensioni',
-      subtitle: 'Controlla ed elimina le review',
+      subtitle: 'Controlla ed elimina le recensioni',
       icon: <Star size={18} />,
       action: () => setActiveView('reviews'),
       inPage: true,
@@ -736,9 +736,9 @@ const activeSection = managementSections.find((section) => section.key === activ
                   [
                     { label: 'Post', value: overview.publications },
                     { label: 'Iscritti', value: overview.subscribers },
-                    { label: 'Review', value: overview.reviews },
+                    { label: 'Recensioni', value: overview.reviews },
                     {
-                      label: 'Media ultime 4',
+                      label: 'Media ultime 4 recensioni',
                       value: overview.averageRating ? overview.averageRating.toFixed(1) : '0.0',
                     },
                     {

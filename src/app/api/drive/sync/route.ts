@@ -78,8 +78,8 @@ export async function POST(request: Request) {
       updated_at: now,
     }));
 
-    // Il disco e' la fonte di verita': prima esce dall'indice quello che non c'e' piu'
-    // (rel_path e' univoco: un file nuovo allo stesso percorso di uno vecchio
+    // Il disco è la fonte di verità: prima esce dall'indice quello che non c'è più
+    // (rel_path è univoco: un file nuovo allo stesso percorso di uno vecchio
     // farebbe fallire l'inserimento), poi si aggiunge e aggiorna il resto.
     // PostgREST tronca a 1000 righe per default: si scorre a pagine per non
     // lasciare orfani oltre il limite.

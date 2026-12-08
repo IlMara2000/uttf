@@ -124,7 +124,7 @@ function descriptionFor(event: PlannerFeedEvent) {
 
 function categoryFor(event: PlannerFeedEvent) {
   if (event.kind === 'shift') return 'Turno in sede';
-  if (event.kind === 'activity') return 'Attivita';
+  if (event.kind === 'activity') return 'Attività';
   if (event.kind === 'google') return 'Google Calendar';
   return 'Task';
 }

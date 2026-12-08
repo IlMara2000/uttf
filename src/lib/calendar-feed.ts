@@ -118,7 +118,7 @@ export async function plannerFeedEvents(
 
   for (const task of (tasks.data || []) as TaskRow[]) {
     if (task.status === 'done' || !task.deadline) continue;
-    const title = task.title || 'Attivita';
+    const title = task.title || 'Attività';
     const isShift =
       title.toUpperCase().startsWith(SHIFT_TITLE_PREFIX) ||
       Boolean(task.description?.includes(SHIFT_DESCRIPTION_MARKER));
@@ -139,7 +139,7 @@ export async function plannerFeedEvents(
     if (activity.status === 'done' || !activity.deadline) continue;
     events.push({
       id: `activity-${activity.id}`,
-      title: activity.title || 'Attivita',
+      title: activity.title || 'Attività',
       description: activity.description,
       date: activity.deadline,
       assignedTo: activity.assigned_to ? [activity.assigned_to] : null,

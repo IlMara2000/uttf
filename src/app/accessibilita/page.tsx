@@ -99,7 +99,7 @@ export default function AccessibilitaPage() {
           <p>
             Se trovi una barriera, un contenuto non leggibile o un modulo che non riesci a
             completare, scrivi a{" "}
-            <a href={`mailto:${LEGAL_ENTITY.email}?subject=Accessibilita`}>{LEGAL_ENTITY.email}</a>{" "}
+            <a href={`mailto:${LEGAL_ENTITY.email}?subject=Accessibilit%C3%A0`}>{LEGAL_ENTITY.email}</a>{" "}
             indicando la pagina, il dispositivo o il programma di supporto che usi e cosa non
             funziona. Rispondiamo entro 30 giorni e, quando possibile, forniamo subito il contenuto
             in un formato alternativo.

@@ -288,7 +288,7 @@ export default function DrivePage() {
   async function syncIndex() {
     setSyncing(true);
     setError('');
-    setUploadStatus('Analizzo la cartella dell’hardisk…');
+    setUploadStatus('Analizzo la cartella dell’hard disk…');
     try {
       const result = (await (await request('/api/drive/sync', { method: 'POST' })).json()) as {
         synced?: number;
@@ -297,13 +297,13 @@ export default function DrivePage() {
       await load();
       const removed = result.removed ?? 0;
       setUploadStatus(
-        `✓ Hardisk analizzato: ${result.synced ?? 0} file${
+        `✓ Hard disk analizzato: ${result.synced ?? 0} file${
           removed > 0 ? `, ${removed} non più presenti tolti dall’elenco` : ', nessun file rimosso'
         }`,
       );
     } catch (syncError) {
       setUploadStatus('');
-      setError(syncError instanceof Error ? syncError.message : 'Analisi dell’hardisk non riuscita.');
+      setError(syncError instanceof Error ? syncError.message : 'Analisi dell’hard disk non riuscita.');
     } finally {
       setSyncing(false);
     }
@@ -823,7 +823,7 @@ export default function DrivePage() {
                       <code className="font-mono">
                         launchctl kickstart -k gui/$(id -u)/com.uttf.drive-agent
                       </code>
-                      ), poi premi Sincronizza Hardisk.
+                      ), poi premi Sincronizza hard disk.
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-amber-200/80">
@@ -1130,10 +1130,10 @@ export default function DrivePage() {
                     onClick={() => void syncIndex()}
                     disabled={syncing || !canUseAgent}
                     className={`${TOOL} w-auto gap-1.5 px-2.5 text-xs font-semibold text-[#ff914d]`}
-                    title="Sincronizza Hardisk"
+                    title="Sincronizza hard disk"
                   >
                     {syncing ? <Loader2 size={15} className="animate-spin" /> : <HardDrive size={15} />}
-                    <span className="hidden md:inline">Sincronizza Hardisk</span>
+                    <span className="hidden md:inline">Sincronizza hard disk</span>
                   </button>
                 </div>
 
@@ -1215,7 +1215,7 @@ export default function DrivePage() {
                             {canUseAgent ? (
                               <>
                                 Con Hiksemi collegato e l’agente attivo, premi{' '}
-                                <span className="text-[#ff914d]">Sincronizza Hardisk</span>: l’indice legge i
+                                <span className="text-[#ff914d]">Sincronizza hard disk</span>: l’indice legge i
                                 file già presenti sul disco senza ricaricarli.
                               </>
                             ) : (
