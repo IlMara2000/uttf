@@ -15,6 +15,10 @@ import ts from 'typescript';
  * literal e testo JSX. Commenti, identificatori, percorsi di import e regex non
  * sono testi e vengono ignorati.
  *
+ * Oltre ai sorgenti TypeScript il controllo legge i fogli di stile di `src/`:
+ * lì l'unico testo mostrato è il valore di `content`, mentre selettori, altre
+ * proprietà, URL e commenti restano codice e vengono ignorati.
+ *
  * L'apostrofo dritto è segnalato solo quando separa due lettere (`dell'altro`) o
  * chiude una parola (`un po'`, `un po'.`): così non scatta sulle virgolette che
  * delimitano un frammento di codice dentro una stringa (`WHERE nome = 'x'`).
@@ -23,6 +27,8 @@ import ts from 'typescript';
 
 const RADICE = fileURLToPath(new URL('../', import.meta.url));
 const CARTELLE = ['src'];
+const SORGENTI = /\.tsx?$/;
+const FOGLI_DI_STILE = /\.css$/;
 const APOSTROFO = /\p{L}'\p{L}|\p{L}'(?=[\s.,;:!?…»)\]])/u;
 const PUNTINI = /\.\.\./;
 
@@ -37,14 +43,14 @@ function apostrofoDritto(valore) {
   return /\p{L}'$/u.test(valore) && virgolette === 1;
 }
 
-/** Elenca i sorgenti applicativi, escludendo test, definizioni e build. */
-function sorgenti(cartella) {
+/** Elenca i file applicativi con l'estensione richiesta, escludendo test, definizioni e build. */
+function sorgenti(cartella, estensione) {
   const trovati = [];
   for (const voce of fs.readdirSync(cartella, { withFileTypes: true })) {
     if (voce.name.startsWith('.') || voce.name === 'node_modules') continue;
     const percorso = path.join(cartella, voce.name);
-    if (voce.isDirectory()) trovati.push(...sorgenti(percorso));
-    else if (/\.tsx?$/.test(voce.name) && !/\.test\.tsx?$/.test(voce.name) && !voce.name.endsWith('.d.ts')) {
+    if (voce.isDirectory()) trovati.push(...sorgenti(percorso, estensione));
+    else if (estensione.test(voce.name) && !/\.test\.tsx?$/.test(voce.name) && !voce.name.endsWith('.d.ts')) {
       trovati.push(percorso);
     }
   }
@@ -100,6 +106,31 @@ function violazioni(sorgente, nomeFile = 'prova.tsx') {
   return trovate;
 }
 
+/**
+ * Cerca le violazioni nei testi mostrati dal CSS. Solo il valore di `content`
+ * arriva all'utente: i commenti diventano spazi (così i numeri di riga restano
+ * corretti) e gli URL dentro `url(...)` vengono svuotati, perché sono percorsi.
+ */
+function violazioniCss(sorgente) {
+  const senzaCommenti = sorgente.replace(/\/\*[\s\S]*?\*\//g, commento => commento.replace(/[^\n]/g, ' '));
+  const trovate = [];
+  const dichiarazione = /(?:^|[;{}])\s*content\s*:([^;{}]*)/gi;
+  const stringa = /(["'])((?:\\.|(?!\1)[^\\])*)\1/g;
+  let trovata;
+  while ((trovata = dichiarazione.exec(senzaCommenti))) {
+    const inizio = trovata.index + trovata[0].length - trovata[1].length;
+    const valore = trovata[1].replace(/url\([^)]*\)/gi, url => ' '.repeat(url.length));
+    let testo;
+    while ((testo = stringa.exec(valore))) {
+      const contenuto = testo[2].replace(/\\(["'\\])/g, '$1');
+      const riga = senzaCommenti.slice(0, inizio + testo.index).split('\n').length;
+      if (apostrofoDritto(contenuto)) trovate.push({ riga, testo: contenuto, regola: 'apostrofo dritto' });
+      if (PUNTINI.test(contenuto)) trovate.push({ riga, testo: contenuto, regola: 'tre punti al posto di …' });
+    }
+  }
+  return trovate;
+}
+
 const suggerimento = regola =>
   regola === 'apostrofo dritto' ? 'usa l’apostrofo tipografico ’' : 'usa i puntini di sospensione …';
 
@@ -125,16 +156,41 @@ test('Il controllo riconosce apostrofi dritti e tre punti nei testi visibili', (
   for (const sorgente of casiPuliti) {
     assert.deepEqual(violazioni(sorgente), [], `falso positivo su: ${sorgente}`);
   }
+
+  const fogliSporchi = [
+    ['.staff::before { content: "dell\'arte"; }', 'testo dal CSS'],
+    ['.staff::after { content: "Attendi..."; }', 'tre punti dal CSS'],
+  ];
+  for (const [sorgente, caso] of fogliSporchi) {
+    assert.ok(violazioniCss(sorgente).length > 0, `non segnalato: ${caso}`);
+  }
+
+  const fogliPuliti = [
+    '.staff { justify-content: center; }',
+    '.staff::before { content: "dell’arte…"; }',
+    '.staff::before { content: ""; }',
+    '.staff::before { content: url("foto...png"); }',
+    '/* l\'apostrofo dritto... nei commenti non conta */\n.staff { color: red; }',
+  ];
+  for (const sorgente of fogliPuliti) {
+    assert.deepEqual(violazioniCss(sorgente), [], `falso positivo su: ${sorgente}`);
+  }
 });
 
 test('I testi visibili usano ’ e … e non apostrofi dritti o tre punti', () => {
   const problemi = [];
-  for (const cartella of CARTELLE) {
-    for (const file of sorgenti(path.join(RADICE, cartella))) {
-      const relativo = path.relative(RADICE, file);
-      const sorgente = fs.readFileSync(file, 'utf8');
-      for (const v of violazioni(sorgente, file)) {
-        problemi.push(`${relativo}:${v.riga} ${v.regola} in «${estratto(v.testo)}»: ${suggerimento(v.regola)}`);
+  const gruppi = [
+    { estensione: SORGENTI, cerca: violazioni },
+    { estensione: FOGLI_DI_STILE, cerca: violazioniCss },
+  ];
+  for (const { estensione, cerca } of gruppi) {
+    for (const cartella of CARTELLE) {
+      for (const file of sorgenti(path.join(RADICE, cartella), estensione)) {
+        const relativo = path.relative(RADICE, file);
+        const sorgente = fs.readFileSync(file, 'utf8');
+        for (const v of cerca(sorgente, file)) {
+          problemi.push(`${relativo}:${v.riga} ${v.regola} in «${estratto(v.testo)}»: ${suggerimento(v.regola)}`);
+        }
       }
     }
   }
