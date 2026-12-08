@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response(upstream.body, { status: 200, headers });
   } catch (error) {
     return driveErrorResponse(
-      error instanceof DriveError ? error : new DriveError("L'agente del drive non risponde.", 503),
+      error instanceof DriveError ? error : new DriveError("L’agente del drive non risponde.", 503),
       'DRIVE_THUMB_ERROR',
     );
   }

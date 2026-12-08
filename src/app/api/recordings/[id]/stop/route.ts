@@ -109,7 +109,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           ? `Mancano ${missing.length} chunk (indici ${missing.slice(0, 20).join(', ')}).`
           : 'Nessun audio ricevuto.';
       await mark('stopped', detail);
-      throw new RecordingError(`${detail} Ricarica l'audio e richiama stop.`, 409);
+      throw new RecordingError(`${detail} Ricarica l’audio e richiama stop.`, 409);
     }
 
     // 2. Un file unico: input del trascrittore e allegato della nota. Il WebM
@@ -122,7 +122,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { error: audioError } = await client.storage
       .from(BUCKET)
       .upload(audio, file, { contentType: recording.mime_type, upsert: true });
-    if (audioError) throw new RecordingError("Salvataggio dell'audio non riuscito.", 502);
+    if (audioError) throw new RecordingError("Salvataggio dell’audio non riuscito.", 502);
 
     // 3. Trascrizione, frasi datate sull'orologio di parete, nota.
     const startedAtMs = Date.parse(recording.started_at);

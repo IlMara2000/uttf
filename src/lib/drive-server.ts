@@ -149,7 +149,7 @@ export async function fetchAgentIndex() {
     /* analisi lunga o agente non aggiornato: si prosegue con l'indice che c'è */
   }
   if (rescanError) {
-    throw new DriveError(`Analisi dell'hard disk non riuscita: ${rescanError}`, 502);
+    throw new DriveError(`Analisi dell’hard disk non riuscita: ${rescanError}`, 502);
   }
 
   let response: Response;
@@ -157,19 +157,19 @@ export async function fetchAgentIndex() {
     response = await fetchAgent('/api/files');
   } catch {
     throw new DriveError(
-      "L'agente del drive non risponde: deve girare sullo stesso Mac del gestionale, con Hiksemi collegato.",
+      "L’agente del drive non risponde: deve girare sullo stesso Mac del gestionale, con Hiksemi collegato.",
       503,
     );
   }
   if (!response.ok) {
-    throw new DriveError(`L'agente del drive ha risposto ${response.status}.`, 502);
+    throw new DriveError(`L’agente del drive ha risposto ${response.status}.`, 502);
   }
 
   const payload = (await response.json().catch(() => null)) as
     | { root?: unknown; assets?: unknown }
     | null;
   if (!payload || !Array.isArray(payload.assets)) {
-    throw new DriveError("Risposta dell'agente non riconosciuta.", 502);
+    throw new DriveError("Risposta dell’agente non riconosciuta.", 502);
   }
 
   const assets = payload.assets

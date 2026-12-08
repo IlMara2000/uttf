@@ -283,7 +283,7 @@ export default function BookingPanel({
               <label htmlFor="booking-notes">Note</label>
               <textarea
                 id="booking-notes"
-                placeholder="Scrivici un po' di te (facoltativo)"
+                placeholder="Scrivici un po’ di te (facoltativo)"
                 value={form.notes}
                 maxLength={1000}
                 onChange={(event) => setForm({ ...form, notes: event.target.value })}

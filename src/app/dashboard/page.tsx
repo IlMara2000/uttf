@@ -1129,7 +1129,7 @@ const activeSection = managementSections.find((section) => section.key === activ
                           disabled={deletingReviewId === review.id}
                           className={`${BTN_DANGER} self-start`}
                         >
-                          {deletingReviewId === review.id ? 'Elimino...' : 'Elimina'}
+                          {deletingReviewId === review.id ? 'Elimino…' : 'Elimina'}
                         </button>
                       </div>
                     ))

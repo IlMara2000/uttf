@@ -282,7 +282,7 @@ export default function Planner() {
       <div className="overflow-x-auto">
         <table className="w-full text-left min-w-[700px]">
           <thead><tr className="text-[8px] font-mono text-zinc-600 uppercase border-b border-white/5 tracking-widest"><th className="p-3 pl-6 w-10">#</th><th className="p-3">Attività</th><th className="p-3 text-center">Referente</th><th className="p-3 text-center">Status</th><th className="p-3 text-center">Prio</th><th className="p-3 text-center">Data</th><th className="p-3 text-center w-10">Del</th></tr></thead>
-          <tbody>{loading ? <tr><td colSpan={7} className="text-center py-8 font-mono text-[10px] text-[#FF914D] animate-pulse">SYNCING_DATA...</td></tr> : activeTasks.length === 0 ? <tr><td colSpan={7} className="text-center py-8 text-zinc-600 text-[10px] font-mono uppercase">Nessun task attivo</td></tr> : activeTasks.map((task, idx) => <TaskRow key={task.id} task={task} index={idx} />)}</tbody>
+          <tbody>{loading ? <tr><td colSpan={7} className="text-center py-8 font-mono text-[10px] text-[#FF914D] animate-pulse">SYNCING_DATA…</td></tr> : activeTasks.length === 0 ? <tr><td colSpan={7} className="text-center py-8 text-zinc-600 text-[10px] font-mono uppercase">Nessun task attivo</td></tr> : activeTasks.map((task, idx) => <TaskRow key={task.id} task={task} index={idx} />)}</tbody>
         </table>
       </div>
 

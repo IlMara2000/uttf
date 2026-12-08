@@ -56,7 +56,7 @@ export default function AdminTeamPage() {
     } else {
       setEmail(''); setRole('staff');
       void fetchTeam();
-      alert("Accesso autorizzato. L'account Auth deve essere creato separatamente.");
+      alert("Accesso autorizzato. L’account Auth deve essere creato separatamente.");
     }
     setLoading(false)
   }

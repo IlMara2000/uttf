@@ -246,7 +246,7 @@ export default function NotesManager() {
                 className="w-full bg-transparent text-2xl font-black uppercase italic outline-none placeholder:text-zinc-800"
               />
               <textarea 
-                placeholder="Inizia a scrivere..." value={activeNote.content || ''}
+                placeholder="Inizia a scrivere…" value={activeNote.content || ''}
                 onChange={e => setActiveNote({...activeNote, content: e.target.value})}
                 className="w-full bg-transparent flex-1 resize-none outline-none font-mono text-sm leading-relaxed placeholder:text-zinc-900 min-h-[200px]"
               />

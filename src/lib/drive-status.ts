@@ -175,7 +175,7 @@ export async function readAgentStatus(
         wait,
       );
     }
-    return { ...offline, error: `L'agente ha risposto ${response.status}.` };
+    return { ...offline, error: `L’agente ha risposto ${response.status}.` };
   }
 
   const health = (await response.json().catch(() => null)) as AgentHealth | null;

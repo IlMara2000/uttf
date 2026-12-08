@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       0,
     );
   } catch {
-    return Response.json({ error: "L'agente del drive non risponde." }, { status: 503 });
+    return Response.json({ error: "L’agente del drive non risponde." }, { status: 503 });
   }
 
   if (!upstream.ok || !upstream.body) {

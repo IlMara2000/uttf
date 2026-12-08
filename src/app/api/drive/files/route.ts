@@ -49,7 +49,7 @@ export async function POST(request: Request) {
         );
       } catch {
         throw new DriveError(
-          "L'agente del drive non risponde: il file va rinominato sullo stesso Mac del disco.",
+          "L’agente del drive non risponde: il file va rinominato sullo stesso Mac del disco.",
           503,
         );
       }
@@ -86,8 +86,8 @@ export async function POST(request: Request) {
     } catch {
       throw new DriveError(
         action === 'move'
-          ? "L'agente del drive non risponde: lo spostamento va fatto sullo stesso Mac del disco."
-          : "L'agente del drive non risponde: la cancellazione va fatta sullo stesso Mac del disco.",
+          ? "L’agente del drive non risponde: lo spostamento va fatto sullo stesso Mac del disco."
+          : "L’agente del drive non risponde: la cancellazione va fatta sullo stesso Mac del disco.",
         503,
       );
     }

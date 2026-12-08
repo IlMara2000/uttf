@@ -64,14 +64,14 @@ export async function authorizationPdf(
   );
   if (minor)
     line(
-      `Compilante: ${a.guardianName} (${a.guardianCapacity}). Dichiaro di esercitare la responsabilità genitoriale / tutela e di agire nel rispetto delle regole applicabili al suo esercizio, anche congiunto. Autorizzo la partecipazione del minore all'attività sopra descritta.`,
+      `Compilante: ${a.guardianName} (${a.guardianCapacity}). Dichiaro di esercitare la responsabilità genitoriale / tutela e di agire nel rispetto delle regole applicabili al suo esercizio, anche congiunto. Autorizzo la partecipazione del minore all’attività sopra descritta.`,
     );
   line("Condizioni di partecipazione", true);
   line(c.participation);
   if (minor && c.pickup && a.pickupName) {
     line("Delega al ritiro", true);
     line(
-      `Delego ${a.pickupName}, reperibile al numero ${a.pickupPhone}, al ritiro del minore al termine dell'attività sopra indicata. Lo staff verifica l'identità al momento del ritiro.`,
+      `Delego ${a.pickupName}, reperibile al numero ${a.pickupPhone}, al ritiro del minore al termine dell’attività sopra indicata. Lo staff verifica l’identità al momento del ritiro.`,
     );
   }
   if (c.media.trim()) {

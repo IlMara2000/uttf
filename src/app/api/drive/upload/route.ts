@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       response = await fetchAgent(`/api/files?${query}`, init, 0);
     } catch {
       throw new DriveError(
-        "L'agente del drive non risponde: il caricamento va fatto dallo stesso Mac del disco.",
+        "L’agente del drive non risponde: il caricamento va fatto dallo stesso Mac del disco.",
         503,
       );
     }

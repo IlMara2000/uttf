@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       .eq('remote_id', assetId)
       .maybeSingle();
     if (assetError) throw assetError;
-    if (!asset) throw new DriveError('File non presente nell\'indice.', 404);
+    if (!asset) throw new DriveError('File non presente nell’indice.', 404);
 
     if (action === 'add') {
       const { data: tag, error: tagError } = await client

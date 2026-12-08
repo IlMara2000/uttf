@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       response = await fetchAgent(`/api/folders?folder=${encodeURIComponent(folder)}`, { method: 'POST' }, 5000);
     } catch {
       throw new DriveError(
-        "L'agente del drive non risponde: la cartella va creata sullo stesso Mac del disco.",
+        "L’agente del drive non risponde: la cartella va creata sullo stesso Mac del disco.",
         503,
       );
     }
@@ -68,7 +68,7 @@ export async function PATCH(request: Request) {
       );
     } catch {
       throw new DriveError(
-        "L'agente del drive non risponde: la cartella va rinominata sullo stesso Mac del disco.",
+        "L’agente del drive non risponde: la cartella va rinominata sullo stesso Mac del disco.",
         503,
       );
     }
@@ -108,7 +108,7 @@ export async function DELETE(request: Request) {
       response = await fetchAgent(`/api/folders?folder=${encodeURIComponent(folder)}`, { method: 'DELETE' }, 5000);
     } catch {
       throw new DriveError(
-        "L'agente del drive non risponde: la cartella va cancellata sullo stesso Mac del disco.",
+        "L’agente del drive non risponde: la cartella va cancellata sullo stesso Mac del disco.",
         503,
       );
     }

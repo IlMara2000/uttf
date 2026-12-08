@@ -15,13 +15,13 @@ import { LEGAL_ENTITY, legalAddress } from "@/lib/legal-entity";
 const purposes = [
   {
     purpose: "Erogazione del sito, sicurezza e prevenzione degli abusi",
-    data: "Indirizzo IP e log tecnici del fornitore di hosting, hash HMAC dell'IP per i limiti di invio, segnalazioni tecniche di errore senza dati dei moduli",
+    data: "Indirizzo IP e log tecnici del fornitore di hosting, hash HMAC dell’IP per i limiti di invio, segnalazioni tecniche di errore senza dati dei moduli",
     basis: "Legittimo interesse del titolare alla sicurezza del servizio (art. 6.1.f GDPR)",
   },
   {
     purpose: "Gestione di iscrizioni, prenotazioni e richieste di partecipazione",
-    data: "Nome, cognome, data di nascita, recapiti, risposte al modulo, eventuale autorizzazione firmata o conferma dell'accettazione online delle condizioni",
-    basis: "Esecuzione di un contratto o di misure precontrattuali su richiesta dell'interessato (art. 6.1.b GDPR)",
+    data: "Nome, cognome, data di nascita, recapiti, risposte al modulo, eventuale autorizzazione firmata o conferma dell’accettazione online delle condizioni",
+    basis: "Esecuzione di un contratto o di misure precontrattuali su richiesta dell’interessato (art. 6.1.b GDPR)",
   },
   {
     purpose: "Adempimenti amministrativi, contabili, fiscali e assicurativi",
@@ -31,12 +31,12 @@ const purposes = [
   {
     purpose: "Newsletter e comunicazioni informative sulle attività",
     data: "Nome o nickname, email, telefono facoltativo, data e ora del consenso",
-    basis: "Consenso dell'interessato (art. 6.1.a GDPR) e art. 130 del Codice privacy",
+    basis: "Consenso dell’interessato (art. 6.1.a GDPR) e art. 130 del Codice privacy",
   },
   {
     purpose: "Pubblicazione di recensioni e contenuti inviati dagli utenti",
     data: "Nome o nickname indicato, valutazione, testo della recensione",
-    basis: "Consenso dell'interessato (art. 6.1.a GDPR) manifestato con l'invio",
+    basis: "Consenso dell’interessato (art. 6.1.a GDPR) manifestato con l’invio",
   },
   {
     purpose: "Riprese foto e video durante le attività e loro pubblicazione",
@@ -54,7 +54,7 @@ const purposes = [
     basis: "Legittimo interesse (art. 6.1.f GDPR) e art. 6.1.c per gli obblighi di legge",
   },
   {
-    purpose: "Trasparenza e adempimenti dell'ente del terzo settore",
+    purpose: "Trasparenza e adempimenti dell’ente del terzo settore",
     data: "Dati presenti in bilanci, statuto e documenti pubblici",
     basis: "Art. 6.1.c GDPR e artt. 13 e 14 del D.Lgs. 117/2017",
   },
@@ -62,15 +62,15 @@ const purposes = [
 
 const retention = [
   ["Richieste di iscrizione non accolte o ritirate", "Fino a 12 mesi dalla richiesta"],
-  ["Iscrizioni accolte, autorizzazioni e deleghe al ritiro", "Per la durata dell'attività e per il tempo necessario agli obblighi amministrativi e assicurativi applicabili (di regola 5 anni per la documentazione contabile)"],
-  ["Prenotazioni e relativi contatti", "12 mesi dall'appuntamento, salvo obblighi di legge"],
+  ["Iscrizioni accolte, autorizzazioni e deleghe al ritiro", "Per la durata dell’attività e per il tempo necessario agli obblighi amministrativi e assicurativi applicabili (di regola 5 anni per la documentazione contabile)"],
+  ["Prenotazioni e relativi contatti", "12 mesi dall’appuntamento, salvo obblighi di legge"],
   ["Recensioni pubblicate", "Fino alla revoca del consenso o alla richiesta di rimozione, e comunque non oltre 5 anni dalla pubblicazione"],
   ["Iscritti alla newsletter", "Fino alla revoca del consenso; in assenza di interazioni, cancellazione dopo 24 mesi"],
-  ["Hash dell'IP per la prova del consenso newsletter", "Fino alla cancellazione dell'iscrizione: l'IP non è conservato in chiaro"],
+  ["Hash dell’IP per la prova del consenso newsletter", "Fino alla cancellazione dell’iscrizione: l’IP non è conservato in chiaro"],
   ["Log tecnici di hosting e sicurezza", "Secondo i tempi del fornitore (da poche ore a 7 giorni), salvo necessità di indagine"],
   ["Errori tecnici applicativi (monitoraggio)", "Secondo il piano del fornitore (30 giorni), senza cookie né contenuti dei moduli"],
-  ["Hash dell'IP per i limiti anti-abuso", "Finestra di 1 ora, poi cancellato"],
-  ["Account dello staff", "Fino alla revoca dell'autorizzazione e per i 30 giorni successivi"],
+  ["Hash dell’IP per i limiti anti-abuso", "Finestra di 1 ora, poi cancellato"],
+  ["Account dello staff", "Fino alla revoca dell’autorizzazione e per i 30 giorni successivi"],
   ["Documenti contabili e ricevute", "10 anni (art. 2220 c.c. e norme fiscali)"],
 ];
 

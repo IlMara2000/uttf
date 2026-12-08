@@ -110,7 +110,7 @@ function FilesBanner({ files }: { files: FilesStatus | null }) {
 
   const hasFindings = problems > 0 || files.error !== null;
   const title = hasFindings
-    ? "Allegati dell'archivio da verificare"
+    ? "Allegati dell’archivio da verificare"
     : 'Nessun controllo recente degli allegati';
   const detail = hasFindings
     ? `Controllo del ${when(files.executedAt)}: ${files.orphans} orfani, ${files.missing} mancanti${

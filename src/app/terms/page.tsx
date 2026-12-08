@@ -173,7 +173,7 @@ const articles = [
   {
     id: "immagini",
     code: "07",
-    title: "Foto, video e diritti d'immagine",
+    title: "Foto, video e diritti d’immagine",
     body: (
       <p>
         Durante le attività possono essere realizzate fotografie e video. La pubblicazione avviene
@@ -324,7 +324,7 @@ export default function TermsPage() {
             <span>condivise.</span>
           </>
         }
-        description="Condizioni d'uso del sito, delle iscrizioni alle attività e delle prenotazioni di Under The Tower Factory."
+        description="Condizioni d’uso del sito, delle iscrizioni alle attività e delle prenotazioni di Under The Tower Factory."
       />
       <div className="content-width legal-sections">
         <section className="legal-section">

@@ -56,12 +56,12 @@ export function validateBookingForm(form: BookingForm): string | null {
   if (!form.name.trim())
     return "Eh, senza nome non riusciamo a prenotarti.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
-    return "Controlla l'email, credo ci manchi qualcosa.";
+    return "Controlla l’email, credo ci manchi qualcosa.";
   if (form.phone.replace(/[\s.+()-]/g, "").length < 6)
-    return "Il numero non torna. Dai un'occhiata?";
+    return "Il numero non torna. Dai un’occhiata?";
   if (!Number.isInteger(form.people) || form.people < 1 || form.people > 20)
     return "Quante persone siete? Metti un numero tra 1 e 20.";
   if (!form.privacy)
-    return "Ci serve l'ok per l'informativa privacy.";
+    return "Ci serve l’ok per l’informativa privacy.";
   return null;
 }

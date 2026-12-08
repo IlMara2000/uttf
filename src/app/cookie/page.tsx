@@ -13,7 +13,7 @@ const technical = [
     name: "Cookie di sessione dello staff (prefisso sb-)",
     owner: "Prima parte — Supabase Auth",
     purpose:
-      "Mantengono la sessione autenticata dell'area staff, così l'operatore non deve reinserire le credenziali a ogni pagina. Non vengono creati per i visitatori non autenticati.",
+      "Mantengono la sessione autenticata dell’area staff, così l’operatore non deve reinserire le credenziali a ogni pagina. Non vengono creati per i visitatori non autenticati.",
     duration: "Durata della sessione e rinnovo del token; chiusura al logout",
   },
   {

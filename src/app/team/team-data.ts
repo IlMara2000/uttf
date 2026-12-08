@@ -36,7 +36,7 @@ export const defaultTeamMembers: TeamMember[] = [
     role: "Video Maker",
     image: "/team/drew.jpg",
     description:
-      "Cresciuto professionalmente dentro UTTF, ha trasformato la passione per l'immagine in un mestiere. Oggi lavora come videomaker con artisti riconosciuti, portando tecnica, visione e affidabilità in ogni produzione.",
+      "Cresciuto professionalmente dentro UTTF, ha trasformato la passione per l’immagine in un mestiere. Oggi lavora come videomaker con artisti riconosciuti, portando tecnica, visione e affidabilità in ogni produzione.",
     skills: ["Video Editing", "Directing", "Color Grading"],
     tags: ["FILMMAKER", "VISUALS", "RAP ARTIST"],
   },
@@ -81,7 +81,7 @@ export const defaultTeamMembers: TeamMember[] = [
     role: "Operatrice / Creative Support",
     image: "/team/geo.jpg",
     description:
-      "Determinata e caparbia, si mette continuamente in gioco. Lavora nel mondo della moda e porta in UTTF visione estetica, presenza operativa e competenze da social media manager dell'associazione.",
+      "Determinata e caparbia, si mette continuamente in gioco. Lavora nel mondo della moda e porta in UTTF visione estetica, presenza operativa e competenze da social media manager dell’associazione.",
     skills: ["Team Support", "Creative Coordination", "Operational Flow"],
     tags: ["OPERATOR", "CREATIVE SUPPORT", "TEAM FLOW"],
   },

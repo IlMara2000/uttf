@@ -209,7 +209,7 @@ export default function ShiftPlanner() {
           disabled={saving}
           className="inline-flex h-10 min-h-10 items-center justify-center rounded-lg bg-[#FF914D] px-4 text-sm font-semibold text-zinc-950 shadow-sm shadow-[#FF914D]/15 disabled:opacity-50"
         >
-          {saving ? 'Salvataggio...' : 'Salva turni'}
+          {saving ? 'Salvataggio…' : 'Salva turni'}
         </button>
       </div>
 
@@ -306,7 +306,7 @@ export default function ShiftPlanner() {
         <p className="mb-3 text-[9px] font-mono uppercase tracking-[0.3em] text-[#FF914D]">Turni inseriti</p>
         <div className="grid gap-2 md:grid-cols-2">
           {loading ? (
-            <p className="text-[10px] font-mono uppercase text-zinc-600">Caricamento...</p>
+            <p className="text-[10px] font-mono uppercase text-zinc-600">Caricamento…</p>
           ) : shifts.length === 0 ? (
             <p className="text-[10px] font-mono uppercase text-zinc-600">Nessun turno in sede</p>
           ) : (

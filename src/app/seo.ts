@@ -85,7 +85,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/galleria',
     title: 'Arte a KM 0',
-    description: "Galleria d'arte a km 0 con opere, processi creativi, artisti locali e contributi visuali nati nel territorio.",
+    description: "Galleria d’arte a km 0 con opere, processi creativi, artisti locali e contributi visuali nati nel territorio.",
     changeFrequency: 'monthly',
     priority: 0.75,
   },
@@ -127,7 +127,7 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/terms',
     title: 'Termini e condizioni',
-    description: "Termini, condizioni e regole d'uso del sito Under The Tower Factory.",
+    description: "Termini, condizioni e regole d’uso del sito Under The Tower Factory.",
     changeFrequency: 'yearly',
     priority: 0.3,
   },
