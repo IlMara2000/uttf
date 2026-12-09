@@ -28,6 +28,7 @@ import {
   ShieldCheck,
   Video,
   Link2,
+  QrCode,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -451,6 +452,13 @@ export default function Dashboard() {
       icon: <FileText size={18} />,
       action: () => router.push('/dashboard/iscrizioni'),
       inPage: false,
+    },
+    {
+      key: 'passport',
+      title: 'Passaporto digitale',
+      subtitle: 'Eventi, imprese autorizzate e timbri',
+      icon: <QrCode size={18} />,
+      action: () => router.push('/dashboard/passaporti'),
     },
     {
       key: 'newsletter' as ActiveView,

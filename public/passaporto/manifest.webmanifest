@@ -1,0 +1,36 @@
+{
+  "id": "/passaporto/",
+  "name": "Passaporto UTTF",
+  "short_name": "Passaporto",
+  "description": "Il tuo passaporto personale Under The Tower Factory: QR permanente e timbri degli eventi.",
+  "lang": "it-IT",
+  "start_url": "/passaporto/card",
+  "scope": "/passaporto/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0a0a0c",
+  "background_color": "#0a0a0c",
+  "categories": ["lifestyle", "entertainment", "social"],
+  "icons": [
+    {
+      "src": "/icons/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Il mio passaporto",
+      "short_name": "Passaporto",
+      "url": "/passaporto/card",
+      "icons": [{ "src": "/icons/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}

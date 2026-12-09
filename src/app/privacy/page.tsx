@@ -71,6 +71,7 @@ const retention = [
   ["Errori tecnici applicativi (monitoraggio)", "Secondo il piano del fornitore (30 giorni), senza cookie né contenuti dei moduli"],
   ["Hash dell’IP per i limiti anti-abuso", "Finestra di 1 ora, poi cancellato"],
   ["Account dello staff", "Fino alla revoca dell’autorizzazione e per i 30 giorni successivi"],
+  ["Passaporto digitale (account, consensi e timbri)", "Fino alla cancellazione dell’account o alla richiesta dell’interessato; i timbri restano finché l’account è attivo"],
   ["Documenti contabili e ricevute", "10 anni (art. 2220 c.c. e norme fiscali)"],
 ];
 
@@ -186,6 +187,15 @@ export default function PrivacyPage() {
               <strong>Area staff.</strong> Indirizzo email, credenziali gestite dal fornitore di
               autenticazione, sessioni e ruolo assegnato. L&rsquo;accesso ai dati è consentito
               solo alle persone presenti nell&rsquo;elenco autorizzato.
+            </li>
+            <li>
+              <strong>Passaporto digitale.</strong> Nome, cognome, telefono, email, username,
+              data dell&rsquo;accettazione dell&rsquo;informativa, consensi facoltativi (contatti
+              condivisi con le imprese e comunicazioni UTTF) e timbri ricevuti, con impresa,
+              evento e data ma senza orario. Il QR personale contiene solo un codice casuale e
+              nessun dato personale. Le imprese autorizzate vedono i dati di chi ha timbrato
+              presso di loro; email e telefono solo con un consenso separato. I consensi si
+              revocano e la cancellazione si chiede direttamente dal passaporto.
             </li>
             <li>
               <strong>Calendario e archivio locale.</strong> Se lo staff attiva il collegamento

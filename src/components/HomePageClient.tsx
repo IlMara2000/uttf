@@ -299,6 +299,31 @@ export default function HomePageClient({
         </div>
       </section>
     ),
+    passaporto: (kicker) => (
+      <section id="passaporto" className="passport-promo content-width">
+        {kicker}
+        <div className="passport-promo-card">
+          <div>
+            <span className="eyebrow">La tua tessera della community</span>
+            <h2>
+              Un solo QR.
+              <br />
+              <span>Tutti gli eventi.</span>
+            </h2>
+            <p>
+              Crea il passaporto una volta sola. Mostralo alle imprese che partecipano agli
+              eventi, raccogli i timbri e portali con te. Si installa sul telefono come un&apos;app.
+            </p>
+          </div>
+          <div className="passport-promo-actions">
+            <Link href="/passaporto" className="clay-button">
+              Crea il tuo passaporto <ArrowUpRight size={18} />
+            </Link>
+            <span>Il QR è permanente. La Factory cresce, il passaporto resta.</span>
+          </div>
+        </div>
+      </section>
+    ),
     partecipa: (kicker) => (
       <section id="partecipa" className="participate-section">
         <div className="content-width">

@@ -33,6 +33,65 @@
   }
 }
 
+/* Sezione passaporto in homepage: una fascia, non una pagina intera. */
+.passport-promo {
+  padding-block: clamp(36px, 6vw, 72px);
+}
+.passport-promo-card {
+  color: #f6f2ea;
+  display: grid;
+  gap: 26px;
+  align-items: end;
+  border: 1px solid #3a3a42;
+  border-radius: 26px;
+  padding: clamp(22px, 4vw, 40px);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 145, 77, 0.18), transparent 46%),
+    linear-gradient(150deg, #1c1c21, #121214);
+}
+.passport-promo-card h2 {
+  margin: 12px 0;
+  font-family: var(--font-display), ui-sans-serif, system-ui;
+  font-size: clamp(1.9rem, 5vw, 3.2rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.passport-promo-card h2 span {
+  color: #ff914d;
+}
+.passport-promo-card .eyebrow {
+  color: #ff914d;
+}
+.passport-promo-card p {
+  margin: 0;
+  max-width: 56ch;
+  color: #b6b4bc;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.passport-promo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.passport-promo-actions span {
+  max-width: 34ch;
+  color: #8f8d96;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (min-width: 860px) {
+  .passport-promo-card {
+    grid-template-columns: 1.4fr 0.6fr;
+  }
+  .passport-promo-actions {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
 /* Shared staff primitives retain their API and use the new solid surfaces. */
 @utility glass-panel {
   background-color: #202020;

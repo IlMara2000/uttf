@@ -12,7 +12,8 @@ export type PublicSectionId =
   | "associazione"
   | "comunita"
   | "partecipa"
-  | "laboratori";
+  | "laboratori"
+  | "passaporto";
 
 export type SectionKicker = {
   title: string;
@@ -66,6 +67,13 @@ export const publicSections: PublicSection[] = [
     },
   },
   { id: "comunita", label: "Comunità" },
+  {
+    id: "passaporto",
+    kicker: {
+      title: "Passaporto digitale",
+      subtitle: "Un QR per tutti gli eventi.",
+    },
+  },
 ];
 
 /**

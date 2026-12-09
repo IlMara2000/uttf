@@ -91,6 +91,12 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
 
   if ((pathname === "/bio" || pathname.startsWith("/bio/"))) return <div className="bio-surface">{children}</div>;
 
+  // Passaporto utente e portale imprese sono app indipendenti: niente menu,
+  // header o footer del sito principale.
+  if (pathname.startsWith("/passaporto") || pathname.startsWith("/impresa")) {
+    return <>{children}</>;
+  }
+
   if (isManagement)
     return (
       <MotionConfig reducedMotion="user">
