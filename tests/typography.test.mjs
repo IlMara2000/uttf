@@ -19,6 +19,10 @@ import ts from 'typescript';
  * lì l'unico testo mostrato è il valore di `content`, mentre selettori, altre
  * proprietà, URL e commenti restano codice e vengono ignorati.
  *
+ * Infine controlla gli SVG di `public/`: il testo dentro `<text>` (compresi i
+ * `<tspan>` annidati) e gli attributi `aria-label` sono gli unici contenuti
+ * leggibili, mentre forme, stili, commenti e gli altri attributi restano fuori.
+ *
  * L'apostrofo dritto è segnalato solo quando separa due lettere (`dell'altro`) o
  * chiude una parola (`un po'`, `un po'.`): così non scatta sulle virgolette che
  * delimitano un frammento di codice dentro una stringa (`WHERE nome = 'x'`).
@@ -29,6 +33,7 @@ const RADICE = fileURLToPath(new URL('../', import.meta.url));
 const CARTELLE = ['src'];
 const SORGENTI = /\.tsx?$/;
 const FOGLI_DI_STILE = /\.css$/;
+const GRAFICA = /\.svg$/;
 const APOSTROFO = /\p{L}'\p{L}|\p{L}'(?=[\s.,;:!?…»)\]])/u;
 const PUNTINI = /\.\.\./;
 
@@ -106,13 +111,16 @@ function violazioni(sorgente, nomeFile = 'prova.tsx') {
   return trovate;
 }
 
+/** Sostituisce il contenuto con spazi, conservando a capo e lunghezza. */
+const spazio = testo => testo.replace(/[^\n]/g, ' ');
+
 /**
  * Cerca le violazioni nei testi mostrati dal CSS. Solo il valore di `content`
  * arriva all'utente: i commenti diventano spazi (così i numeri di riga restano
  * corretti) e gli URL dentro `url(...)` vengono svuotati, perché sono percorsi.
  */
 function violazioniCss(sorgente) {
-  const senzaCommenti = sorgente.replace(/\/\*[\s\S]*?\*\//g, commento => commento.replace(/[^\n]/g, ' '));
+  const senzaCommenti = sorgente.replace(/\/\*[\s\S]*?\*\//g, spazio);
   const trovate = [];
   const dichiarazione = /(?:^|[;{}])\s*content\s*:([^;{}]*)/gi;
   const stringa = /(["'])((?:\\.|(?!\1)[^\\])*)\1/g;
@@ -127,6 +135,38 @@ function violazioniCss(sorgente) {
       if (apostrofoDritto(contenuto)) trovate.push({ riga, testo: contenuto, regola: 'apostrofo dritto' });
       if (PUNTINI.test(contenuto)) trovate.push({ riga, testo: contenuto, regola: 'tre punti al posto di …' });
     }
+  }
+  return trovate;
+}
+
+/**
+ * Cerca le violazioni nei testi mostrati dagli SVG. Contano solo il contenuto
+ * di `<text>` (con i `<tspan>` che contiene) e il valore di `aria-label`: i tag
+ * di forma, gli attributi di stile e i blocchi `<style>` non sono testo, quindi
+ * vengono neutralizzati o ignorati.
+ */
+function violazioniSvg(sorgente) {
+  const pulito = sorgente
+    .replace(/<!--[\s\S]*?-->/g, spazio)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, spazio);
+  const trovate = [];
+  const segnala = (valore, indice) => {
+    const riga = pulito.slice(0, indice).split('\n').length;
+    if (apostrofoDritto(valore)) trovate.push({ riga, testo: valore, regola: 'apostrofo dritto' });
+    if (PUNTINI.test(valore)) trovate.push({ riga, testo: valore, regola: 'tre punti al posto di …' });
+  };
+  const elemento = /(<text\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/text\s*>/gi;
+  let testo;
+  while ((testo = elemento.exec(pulito))) {
+    const inizio = testo.index + testo[1].length;
+    const contenuto = testo[2].replace(/<[^>]*>/g, tag => ' '.repeat(tag.length)).trim();
+    if (contenuto) segnala(contenuto, inizio);
+  }
+  const etichetta = /\baria-label\s*=\s*(["'])([\s\S]*?)\1/gi;
+  let attributo;
+  while ((attributo = etichetta.exec(pulito))) {
+    const valore = attributo[2];
+    if (valore.trim()) segnala(valore, attributo.index + attributo[0].length - valore.length - 1);
   }
   return trovate;
 }
@@ -175,16 +215,35 @@ test('Il controllo riconosce apostrofi dritti e tre punti nei testi visibili', (
   for (const sorgente of fogliPuliti) {
     assert.deepEqual(violazioniCss(sorgente), [], `falso positivo su: ${sorgente}`);
   }
+
+  const graficheSporche = [
+    ['<svg><text x="1">dell\'arte...</text></svg>', 'testo dentro <text>'],
+    ['<svg aria-label="Foto dell\'autore...">', 'aria-label'],
+  ];
+  for (const [sorgente, caso] of graficheSporche) {
+    assert.ok(violazioniSvg(sorgente).length > 0, `non segnalato: ${caso}`);
+  }
+
+  const grafichePulite = [
+    '<svg><path d="M0 0l1...2" fill="#fff"/></svg>',
+    '<svg aria-label="Foto dell’autore…"><text>UTTF TEAM</text></svg>',
+    '<!-- l\'apostrofo dritto... nei commenti non conta --><svg><text>UTTF TEAM</text></svg>',
+    '<svg><style>.a{content:"dell\'arte..."}</style></svg>',
+  ];
+  for (const sorgente of grafichePulite) {
+    assert.deepEqual(violazioniSvg(sorgente), [], `falso positivo su: ${sorgente}`);
+  }
 });
 
 test('I testi visibili usano ’ e … e non apostrofi dritti o tre punti', () => {
   const problemi = [];
   const gruppi = [
-    { estensione: SORGENTI, cerca: violazioni },
-    { estensione: FOGLI_DI_STILE, cerca: violazioniCss },
+    { cartelle: CARTELLE, estensione: SORGENTI, cerca: violazioni },
+    { cartelle: CARTELLE, estensione: FOGLI_DI_STILE, cerca: violazioniCss },
+    { cartelle: ['public'], estensione: GRAFICA, cerca: violazioniSvg },
   ];
-  for (const { estensione, cerca } of gruppi) {
-    for (const cartella of CARTELLE) {
+  for (const { cartelle, estensione, cerca } of gruppi) {
+    for (const cartella of cartelle) {
       for (const file of sorgenti(path.join(RADICE, cartella), estensione)) {
         const relativo = path.relative(RADICE, file);
         const sorgente = fs.readFileSync(file, 'utf8');
