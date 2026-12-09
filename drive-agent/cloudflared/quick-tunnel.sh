@@ -12,6 +12,12 @@
 # (formato KEY=valore, permessi 600), fuori dal repo e fuori dal volume del
 # drive:  VERCEL_TOKEN=...  e, se serve, VERCEL_PROJECT_ID / VERCEL_TEAM_ID.
 #
+# In "$HOME/Library/Application Support/UTTF/supabase.env" stanno SUPABASE_URL
+# e SUPABASE_SERVICE_ROLE_KEY: servono a scrivere l'URL corrente in
+# `drive_agent_url`, il confronto che fa il gestionale prima di mandare
+# l'allarme "agente non raggiungibile". Senza quel file il tunnel funziona, ma
+# nel minuto di redeploy l'allarme può partire per un URL vecchio.
+#
 # cloudflared si collega in uscita: l'agente resta in ascolto solo su loopback.
 
 set -u
@@ -21,6 +27,7 @@ CF=${CLOUDFLARED_BIN:-/opt/homebrew/bin/cloudflared}
 API=${VERCEL_API_URL:-https://api.vercel.com}
 CONFIG_DIR="$HOME/Library/Application Support/UTTF"
 CONFIG_FILE="$CONFIG_DIR/vercel.env"
+SUPABASE_FILE="$CONFIG_DIR/supabase.env"
 STATE_DIR="$HOME/.cloudflared"
 URL_FILE="$STATE_DIR/uttf-drive-quick.url"
 LOG_FILE="$HOME/Library/Logs/uttf-drive-tunnel.log"
@@ -36,9 +43,43 @@ notify() {
     osascript -e "display notification \"$1\" with title \"Drive UTTF\"" >/dev/null 2>&1 || true
 }
 
+# Scrive il nuovo URL in `drive_agent_url` PRIMA del redeploy: nel minuto in
+# cui Vercel serve ancora il deploy vecchio, il gestionale confronta il suo URL
+# con questo e salta l'allarme "agente non raggiungibile".
+publish_agent_url() {
+  url=$1
+  sb_url=$(config_value SUPABASE_URL "$SUPABASE_FILE") || sb_url=''
+  sb_key=$(config_value SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_FILE") || sb_key=''
+  if [ -z "$sb_url" ] || [ -z "$sb_key" ]; then
+    echo "Supabase non aggiornato: manca supabase.env con SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY" >&2
+    return 1
+  fi
+
+  body="[{\"id\":true,\"url\":\"$url\",\"seen_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
+  attempt=1
+  while [ "$attempt" -le 3 ]; do
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
+      "${sb_url%/}/rest/v1/drive_agent_url?on_conflict=id" \
+      -H "apikey: $sb_key" -H "Authorization: Bearer $sb_key" \
+      -H 'Content-Type: application/json' \
+      -H 'Prefer: resolution=merge-duplicates' \
+      --data "$body" 2>/dev/null) || code=000
+    case $code in
+      2*) echo "Supabase: URL agente aggiornato ($url)"; return 0 ;;
+    esac
+    echo "Supabase: aggiornamento URL fallito, tentativo $attempt: HTTP $code" >&2
+    attempt=$((attempt + 1))
+    [ "$attempt" -le 3 ] && sleep 5
+  done
+
+  notify "URL del tunnel cambiato ma Supabase non lo registra: l'allarme può partire per errore."
+  return 1
+}
+
 config_value() {
-  [ -f "$CONFIG_FILE" ] || return 1
-  value=$(sed -n "s/^$1=//p" "$CONFIG_FILE" 2>/dev/null | head -n 1 | tr -d '\r"')
+  file=${2:-$CONFIG_FILE}
+  [ -f "$file" ] || return 1
+  value=$(sed -n "s/^$1=//p" "$file" 2>/dev/null | head -n 1 | tr -d '\r"')
   [ -n "$value" ] || return 1
   printf '%s' "$value"
 }
@@ -164,7 +205,9 @@ if [ "$url" = "$previous" ]; then
   echo "tunnel attivo: $url (URL invariato)"
 else
   echo "NUOVO URL: $url"
-  # Prima il sito, poi il tunnel: se Vercel e' lento l'URL e' gia' nel file.
+  # Prima il confronto per l'allarme, poi il sito: se Vercel e' lento l'URL e'
+  # gia' nel file e in `drive_agent_url`.
+  publish_agent_url "$url" || true
   if ! sync_vercel "$url"; then
     echo "Vercel non allineato: comando a mano in drive-agent/cloudflared/README.md" >&2
   fi

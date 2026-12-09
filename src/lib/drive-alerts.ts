@@ -102,6 +102,52 @@ export async function confirmDriveAlert(
   }
 }
 
+/**
+ * Ultimo URL dell'agente che ha risposto. Null se non c'è ancora una riga o se
+ * il database non risponde: in quel caso l'allarme non va filtrato.
+ */
+export async function readLastAgentUrl(): Promise<string | null> {
+  const client = serviceClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('drive_agent_url')
+      .select('url')
+      .maybeSingle<{ url: string }>();
+    if (error) throw new Error(error.message);
+    return data?.url ?? null;
+  } catch (error) {
+    console.error(
+      'ultimo URL dell’agente non leggibile:',
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
+/**
+ * Ricorda l'URL che ha appena risposto. Serve a distinguere un agente spento
+ * da un deploy che usa ancora il vecchio indirizzo del tunnel: nel secondo caso
+ * l'allarme va saltato, perché il guasto si risolve da solo col deploy nuovo.
+ */
+export async function rememberAgentUrl(url: string): Promise<void> {
+  const client = serviceClient();
+  if (!client || !url) return;
+
+  try {
+    const { error } = await client
+      .from('drive_agent_url')
+      .upsert({ id: true, url, seen_at: new Date().toISOString() }, { onConflict: 'id' });
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.error(
+      'ultimo URL dell’agente non registrato:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
 /** Motivo leggibile a partire dalla chiave dell'allarme. */
 export function driveAlertReason(key: string) {
   if (key === 'agent-unreachable') return 'Agente non raggiungibile';

@@ -1,7 +1,12 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DriveError, driveAgentUrl, fetchAgent } from '@/lib/drive-server';
-import { claimDriveAlert, confirmDriveAlert } from '@/lib/drive-alerts';
+import {
+  claimDriveAlert,
+  confirmDriveAlert,
+  readLastAgentUrl,
+  rememberAgentUrl,
+} from '@/lib/drive-alerts';
 import {
   sendMirrorStallEmail,
   sendAgentUnreachableEmail,
@@ -119,6 +124,30 @@ async function deliverAlert(key: string, job: Promise<SendResult>, wait: boolean
   else void delivery;
 }
 
+/**
+ * Dopo un riavvio del tunnel `DRIVE_AGENT_URL` cambia, ma per circa un minuto
+ * Vercel serve ancora il deploy vecchio con l'indirizzo morto. Se l'URL
+ * configurato non è quello che ha risposto l'ultima volta, il guasto è del
+ * deploy e non dell'agente: l'allarme va saltato, perché il deploy nuovo lo
+ * risolve da solo. Senza riga in tabella non si filtra nulla.
+ */
+async function agentUrlChanged() {
+  const lastSeen = await readLastAgentUrl();
+  return lastSeen !== null && lastSeen !== driveAgentUrl();
+}
+
+/** Prenota e invia l'allarme "agente non raggiungibile", salvo URL cambiato. */
+async function reportAgentUnreachable(error: string, local: boolean, wait: boolean) {
+  if (await agentUrlChanged()) {
+    console.info(
+      'allarme agente non raggiungibile saltato: l’URL configurato non è quello che ha risposto l’ultima volta',
+    );
+    return;
+  }
+  if (!(await claimDriveAlert('agent-unreachable'))) return;
+  await deliverAlert('agent-unreachable', sendAgentUnreachableEmail({ error, local }), wait);
+}
+
 export type ReadAgentStatusOptions = {
   /** Attende la fine degli invii email prima di rispondere (per il cron). */
   awaitAlerts?: boolean;
@@ -157,38 +186,23 @@ export async function readAgentStatus(
     }
   }
   if (!response) {
-    if (await claimDriveAlert('agent-unreachable')) {
-      await deliverAlert(
-        'agent-unreachable',
-        sendAgentUnreachableEmail({ error: offline.error, local: offline.local }),
-        wait,
-      );
-    }
+    await reportAgentUnreachable(offline.error ?? OFFLINE_LOCAL, offline.local, wait);
     return offline;
   }
 
   if (!response.ok) {
-    if (await claimDriveAlert('agent-unreachable')) {
-      await deliverAlert(
-        'agent-unreachable',
-        sendAgentUnreachableEmail({ error: `HTTP ${response.status}`, local: offline.local }),
-        wait,
-      );
-    }
+    await reportAgentUnreachable(`HTTP ${response.status}`, offline.local, wait);
     return { ...offline, error: `L’agente ha risposto ${response.status}.` };
   }
 
   const health = (await response.json().catch(() => null)) as AgentHealth | null;
   if (!health) {
-    if (await claimDriveAlert('agent-unreachable')) {
-      await deliverAlert(
-        'agent-unreachable',
-        sendAgentUnreachableEmail({ error: 'risposta non valida', local }),
-        wait,
-      );
-    }
+    await reportAgentUnreachable('risposta non valida', local, wait);
     return offline;
   }
+
+  // Ha risposto: questo è l'URL da confrontare al prossimo guasto.
+  await rememberAgentUrl(driveAgentUrl());
 
   const backup = backupStatus(health);
   if (backup.stallReason && (await claimDriveAlert(`mirror-stall:${backup.stallReason}`))) {

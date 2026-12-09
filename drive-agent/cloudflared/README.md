@@ -48,6 +48,28 @@ tunnel attivo**: il drive dal sito resta da sistemare a mano, ma il Mac non si
 ferma. Sono tre tentativi con 5 secondi fra l'uno; il deploy completo richiede un
 paio di minuti.
 
+### Tabella `drive_agent_url`
+
+Prima del redeploy lo script scrive l'URL nuovo in `drive_agent_url` (una riga,
+service role). Il gestionale la usa come confronto: se l'URL configurato in
+`DRIVE_AGENT_URL` è diverso da quello che ha risposto l'ultima volta, salta
+l'allarme "agente non raggiungibile". Serve perché nel minuto di redeploy è
+ancora online il deploy vecchio, con un indirizzo appena morto: senza questa
+riga l'allarme partirebbe per un falso positivo.
+
+Le credenziali stanno in `supabase.env` accanto a `vercel.env` (600, fuori dal
+repo):
+
+```sh
+mkdir -p "$HOME/Library/Application Support/UTTF"
+printf 'SUPABASE_URL=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\n' \
+  '<url progetto>' '<chiave service role>' > "$HOME/Library/Application Support/UTTF/supabase.env"
+chmod 600 "$HOME/Library/Application Support/UTTF/supabase.env"
+```
+
+Se il file manca lo script lo scrive nel log e va avanti: il tunnel funziona,
+ma l'allarme può partire per un URL vecchio durante un redeploy.
+
 ### Token
 
 Serve un Vercel Access Token in un file fuori dal repo, leggibile solo da te:

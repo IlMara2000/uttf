@@ -154,20 +154,28 @@ test('Drive alert: agente irraggiungibile riporta l’errore', async () => {
 
 /** Carica `drive-status` con agente irraggiungibile e invio email controllato
  * dal test, per vedere se lo stato aspetta o no la fine dell'invio. */
-function statusModule(send) {
+function statusModule(send, options = {}) {
   const confirms = [];
+  const claims = [];
+  const remembered = [];
+  const agentUrl = options.agentUrl ?? 'http://127.0.0.1:7777';
   const api = load(
     'src/lib/drive-status.ts',
     {
       'server-only': {},
       '@/lib/drive-server': {
         DriveError: class DriveError extends Error {},
-        driveAgentUrl: () => 'http://127.0.0.1:7777',
-        fetchAgent: async () => null,
+        driveAgentUrl: () => agentUrl,
+        fetchAgent: options.fetchAgent ?? (async () => null),
       },
       '@/lib/drive-alerts': {
-        claimDriveAlert: async () => true,
+        claimDriveAlert: async key => {
+          claims.push(key);
+          return true;
+        },
         confirmDriveAlert: async (key, result) => confirms.push({ key, ...result }),
+        readLastAgentUrl: async () => options.lastUrl ?? null,
+        rememberAgentUrl: async url => remembered.push(url),
       },
       '@/lib/email/server': {
         sendAgentUnreachableEmail: send,
@@ -177,9 +185,9 @@ function statusModule(send) {
         driveNumberOrNull: value => (typeof value === 'number' ? value : null),
       },
     },
-    { process, Promise },
+    { process, Promise, Date },
   );
-  return { api, confirms };
+  return { api, confirms, claims, remembered };
 }
 
 test('Drive alert: il cron aspetta la fine dell’email prima di rispondere', async () => {
@@ -234,4 +242,78 @@ test('Drive alert: un invio fallito viene registrato senza chiudere la finestra'
   assert.equal(confirms[0].key, 'agent-unreachable');
   assert.equal(confirms[0].sent, false);
   assert.equal(confirms[0].error, 'HTTP 500');
+});
+
+/** Un deploy che usa ancora il vecchio URL del tunnel chiama un hostname morto
+ * per circa un minuto: l'allarme non deve partire per un falso positivo. */
+test('Drive alert: URL cambiato, agente irraggiungibile non manda l’email', async () => {
+  let emails = 0;
+  const { api, confirms, claims } = statusModule(
+    async () => {
+      emails += 1;
+      return { sent: true };
+    },
+    { agentUrl: 'https://nuovo.example', lastUrl: 'https://vecchio.example' },
+  );
+
+  const status = await api.readAgentStatus({ awaitAlerts: true });
+
+  assert.equal(status.reachable, false);
+  assert.equal(emails, 0);
+  assert.equal(claims.length, 0);
+  assert.equal(confirms.length, 0);
+});
+
+/** Con lo stesso URL il guasto è vero: l'allarme parte come prima. */
+test('Drive alert: stesso URL, l’agente irraggiungibile manda l’email', async () => {
+  let emails = 0;
+  const { api, confirms, claims } = statusModule(
+    async () => {
+      emails += 1;
+      return { sent: true };
+    },
+    { agentUrl: 'https://stesso.example', lastUrl: 'https://stesso.example' },
+  );
+
+  await api.readAgentStatus({ awaitAlerts: true });
+
+  assert.equal(emails, 1);
+  assert.deepEqual(claims, ['agent-unreachable']);
+  assert.equal(confirms.length, 1);
+  assert.equal(confirms[0].sent, true);
+});
+
+/** Senza riga in tabella non c'è niente da confrontare: l'allarme resta attivo. */
+test('Drive alert: nessun URL registrato, l’allarme non viene filtrato', async () => {
+  let emails = 0;
+  const { api, claims } = statusModule(
+    async () => {
+      emails += 1;
+      return { sent: true };
+    },
+    { agentUrl: 'https://primo.example', lastUrl: null },
+  );
+
+  await api.readAgentStatus({ awaitAlerts: true });
+
+  assert.equal(emails, 1);
+  assert.deepEqual(claims, ['agent-unreachable']);
+});
+
+/** L'URL che risponde viene ricordato: è il termine di confronto del prossimo
+ * guasto. */
+test('Drive alert: un contatto riuscito ricorda l’URL dell’agente', async () => {
+  const { api, remembered } = statusModule(async () => ({ sent: true }), {
+    agentUrl: 'https://risponde.example',
+    fetchAgent: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ files: 2, bytes: 10, root: '/disco', disk: { free: 1, total: 2 }, mirror: null }),
+    }),
+  });
+
+  const status = await api.readAgentStatus({ awaitAlerts: true });
+
+  assert.equal(status.reachable, true);
+  assert.deepEqual(remembered, ['https://risponde.example']);
 });
