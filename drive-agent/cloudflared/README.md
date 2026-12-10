@@ -83,7 +83,60 @@ Per ruotare il token rifai questi passaggi: il vecchio smette di funzionare
 subito. Se il file manca lo script lo scrive nel log e va avanti: il tunnel
 funziona, ma l'allarme può partire per un URL vecchio durante un redeploy.
 
-### Token
+### Migrazioni: `supabase-pat.env`
+
+La tabella `drive_agent_url` e la funzione `set_drive_agent_url` sono già sul
+database: il tunnel non ha bisogno di altro. Questo file serve solo ad applicare
+**nuove** migrazioni senza aprire il SQL Editor, con l'API Supabase (Management
+API). Sta fuori dal repo e non viene mai letto dallo script del tunnel:
+
+```sh
+mkdir -p "$HOME/Library/Application Support/UTTF"
+printf 'SUPABASE_ACCESS_TOKEN=%s\n' '<token sbp_...>' \
+  > "$HOME/Library/Application Support/UTTF/supabase-pat.env"
+chmod 600 "$HOME/Library/Application Support/UTTF/supabase-pat.env"
+```
+
+Per applicare un file SQL del repo, con il token preso dal file (così non
+compare nel comando né nella history):
+
+```sh
+P="$HOME/Library/Application Support/UTTF/supabase-pat.env"
+T=$(sed -n 's/^SUPABASE_ACCESS_TOKEN=//p' "$P" | tr -d '\r')
+jq -n --rawfile q supabase/migrations/NOME.sql '{query:$q}' |
+  curl -sS -w '\nHTTP %{http_code}\n' \
+    -X POST "https://api.supabase.com/v1/projects/oieqtrfeoyfabyjirrqa/database/query" \
+    -H "Authorization: Bearer $T" -H 'Content-Type: application/json' --data @-
+```
+
+Serve `jq`. `HTTP 201` vuol dire eseguito. Un `403` di solito vuol dire che il
+token appartiene a un altro account: deve poter vedere il progetto UTTF HUB
+(`oieqtrfeoyfabyjirrqa`).
+
+**Scadenza.** Il token attuale scade il **17 dicembre 2026**, sette giorni dal 10
+dicembre 2026. Dopo quella data le migrazioni fatte così non passano più, ma il
+tunnel e il drive continuano a funzionare: il Mac usa `supabase.env`, non questo
+file.
+
+**Sostituzione con un token limitato al solo progetto UTTF.** Il token deve
+vedere un progetto e scrivere sul database, niente altro:
+
+1. Apri https://supabase.com/dashboard/account/tokens e scegli Create token.
+2. Nome: `UTTF migrazioni`.
+3. Risorse: solo il progetto **UTTF HUB** (`oieqtrfeoyfabyjirrqa`).
+4. Permessi: **Database** in scrittura. Per le migrazioni basta questo.
+5. Scadenza: 90 giorni. Il permesso non si cambia dopo: per cambiarlo serve un
+   token nuovo.
+6. Copia il valore (si vede una volta sola) e riscrivi `supabase-pat.env` con il
+   comando qui sopra.
+7. Prova: la chiamata su `/v1/projects/oieqtrfeoyfabyjirrqa` deve dare `200`.
+8. Cancella il token vecchio dalla stessa pagina, così smette di funzionare
+   subito.
+
+Non incollare il token in chat, in una issue o in un commit: il file a 600 è
+l'unico posto in cui deve stare.
+
+### Token Vercel
 
 Serve un Vercel Access Token in un file fuori dal repo, leggibile solo da te:
 
