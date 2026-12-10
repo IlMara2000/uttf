@@ -86,25 +86,37 @@ export async function handle(request: Request) {
       updated_at: now,
     }));
 
-    // Il disco è la fonte di verità: prima esce dall'indice quello che non c'è più
-    // (rel_path è univoco: un file nuovo allo stesso percorso di uno vecchio
-    // farebbe fallire l'inserimento), poi si aggiunge e aggiorna il resto.
-    // PostgREST tronca a 1000 righe per default: si scorre a pagine per non
-    // lasciare orfani oltre il limite.
-    const existing: { remote_id: string }[] = [];
+    // L'indice dell'agente può contenere due voci per lo stesso percorso (file
+    // rinominato due volte di seguito). Se ne tiene una: Postgres rifiuta un
+    // upsert che nella stessa query tocca due volte la stessa riga.
+    const nodes = new Map<string, (typeof rows)[number]>();
+    for (const row of rows) nodes.set(row.rel_path, row);
+    const unique = [...nodes.values()];
+
+    // Il disco è la fonte di verità: la riga si riconosce dal percorso, non dal
+    // remote_id, perché l'agente ne assegna uno nuovo ogni volta che rianalizza
+    // lo stesso file. PostgREST tronca a 1000 righe per default: si scorre a
+    // pagine per non lasciare orfani oltre il limite.
+    const existing: { remote_id: string; rel_path: string }[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error: existingError } = await client
         .from('drive_assets')
-        .select('remote_id')
+        .select('remote_id, rel_path')
         .range(from, from + 999);
       if (existingError) throw existingError;
       if (!data || data.length === 0) break;
-      existing.push(...(data as { remote_id: string }[]));
+      existing.push(...(data as { remote_id: string; rel_path: string }[]));
       if (data.length < 1000) break;
     }
 
-        // Il sito comanda: la sincronizzazione non toglie mai righe.
-    const stale: string[] = [];
+    // Il sito comanda: la sincronizzazione non toglie mai righe.
+    // Toglie solo le righe che hanno lo stesso remote_id di un file presente ora
+    // ma un percorso diverso: senza questo passo l'inserimento collide sulla
+    // chiave primaria.
+    const incoming = new Map(unique.map((row) => [row.remote_id, row.rel_path]));
+    const stale = existing
+      .filter((row) => incoming.has(row.remote_id) && incoming.get(row.remote_id) !== row.rel_path)
+      .map((row) => row.remote_id);
 
     // Cancellazioni a gruppi in parallelo: dopo un grosso svuotamento del disco
     // sono migliaia di righe e in serie sforano il tempo massimo della funzione.
@@ -120,15 +132,16 @@ export async function handle(request: Request) {
       }
     }
 
-    for (const group of chunk(rows, UPSERT_CHUNK)) {
-      const { error } = await client.from('drive_assets').upsert(group, { onConflict: 'remote_id' });
+    // Conflitto su rel_path (il percorso è unico): è la chiave che riconosce il file.
+    for (const group of chunk(unique, UPSERT_CHUNK)) {
+      const { error } = await client.from('drive_assets').upsert(group, { onConflict: 'rel_path' });
       if (error) throw error;
     }
 
     return NextResponse.json(
       {
         root,
-        synced: rows.length,
+        synced: unique.length,
         removed: stale.length,
         folders: folders.length,
         syncedAt: now,

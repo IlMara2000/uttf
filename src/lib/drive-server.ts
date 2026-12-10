@@ -316,7 +316,9 @@ export function driveErrorResponse(error: unknown, context: string) {
   if (error instanceof DriveError) {
     return Response.json({ error: error.message }, { status: error.status, headers: { 'Cache-Control': 'private, no-store' } });
   }
-  console.error(context);
+  // Il messaggio va nel log: senza, un guasto della sincronizzazione resta
+  // "Operazione non riuscita" e non c'è modo di capire quale scrittura ha fallito.
+  console.error(context, error instanceof Error ? error.message : error);
   return Response.json(
     { error: 'Operazione non riuscita. Riprova.' },
     { status: 500, headers: { 'Cache-Control': 'private, no-store' } },
