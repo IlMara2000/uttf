@@ -12,11 +12,13 @@
 # (formato KEY=valore, permessi 600), fuori dal repo e fuori dal volume del
 # drive:  VERCEL_TOKEN=...  e, se serve, VERCEL_PROJECT_ID / VERCEL_TEAM_ID.
 #
-# In "$HOME/Library/Application Support/UTTF/supabase.env" stanno SUPABASE_URL
-# e SUPABASE_SERVICE_ROLE_KEY: servono a scrivere l'URL corrente in
-# `drive_agent_url`, il confronto che fa il gestionale prima di mandare
-# l'allarme "agente non raggiungibile". Senza quel file il tunnel funziona, ma
-# nel minuto di redeploy l'allarme può partire per un URL vecchio.
+# In "$HOME/Library/Application Support/UTTF/supabase.env" stanno SUPABASE_URL,
+# SUPABASE_ANON_KEY e DRIVE_AGENT_TOKEN: servono a scrivere l'URL corrente in
+# `drive_agent_url` con la funzione `set_drive_agent_url`, il confronto che fa
+# il gestionale prima di mandare l'allarme "agente non raggiungibile". La
+# chiave service role non serve: la funzione accetta solo token e URL del Quick
+# Tunnel. Senza quel file il tunnel funziona, ma nel minuto di redeploy
+# l'allarme può partire per un URL vecchio.
 #
 # cloudflared si collega in uscita: l'agente resta in ascolto solo su loopback.
 
@@ -49,20 +51,20 @@ notify() {
 publish_agent_url() {
   url=$1
   sb_url=$(config_value SUPABASE_URL "$SUPABASE_FILE") || sb_url=''
-  sb_key=$(config_value SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_FILE") || sb_key=''
-  if [ -z "$sb_url" ] || [ -z "$sb_key" ]; then
-    echo "Supabase non aggiornato: manca supabase.env con SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY" >&2
+  sb_key=$(config_value SUPABASE_ANON_KEY "$SUPABASE_FILE") || sb_key=''
+  token=$(config_value DRIVE_AGENT_TOKEN "$SUPABASE_FILE") || token=''
+  if [ -z "$sb_url" ] || [ -z "$sb_key" ] || [ -z "$token" ]; then
+    echo "Supabase non aggiornato: manca supabase.env con SUPABASE_URL, SUPABASE_ANON_KEY e DRIVE_AGENT_TOKEN" >&2
     return 1
   fi
 
-  body="[{\"id\":true,\"url\":\"$url\",\"seen_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}]"
+  body="{\"p_token\":\"$token\",\"p_url\":\"$url\"}"
   attempt=1
   while [ "$attempt" -le 3 ]; do
     code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST \
-      "${sb_url%/}/rest/v1/drive_agent_url?on_conflict=id" \
+      "${sb_url%/}/rest/v1/rpc/set_drive_agent_url" \
       -H "apikey: $sb_key" -H "Authorization: Bearer $sb_key" \
       -H 'Content-Type: application/json' \
-      -H 'Prefer: resolution=merge-duplicates' \
       --data "$body" 2>/dev/null) || code=000
     case $code in
       2*) echo "Supabase: URL agente aggiornato ($url)"; return 0 ;;

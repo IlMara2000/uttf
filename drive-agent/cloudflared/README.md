@@ -50,25 +50,38 @@ paio di minuti.
 
 ### Tabella `drive_agent_url`
 
-Prima del redeploy lo script scrive l'URL nuovo in `drive_agent_url` (una riga,
-service role). Il gestionale la usa come confronto: se l'URL configurato in
-`DRIVE_AGENT_URL` è diverso da quello che ha risposto l'ultima volta, salta
-l'allarme "agente non raggiungibile". Serve perché nel minuto di redeploy è
-ancora online il deploy vecchio, con un indirizzo appena morto: senza questa
-riga l'allarme partirebbe per un falso positivo.
+Prima del redeploy lo script scrive l'URL nuovo in `drive_agent_url`. Il
+gestionale la usa come confronto: se l'URL configurato in `DRIVE_AGENT_URL` è
+diverso da quello che ha risposto l'ultima volta, salta l'allarme "agente non
+raggiungibile". Serve perché nel minuto di redeploy è ancora online il deploy
+vecchio, con un indirizzo appena morto: senza questa riga l'allarme partirebbe
+per un falso positivo.
+
+Il Mac non tiene la chiave service role. Scrive con la funzione
+`set_drive_agent_url(token, url)`, eseguibile con la chiave pubblica `anon`:
+accetta solo un token casuale e un URL `https://*.trycloudflare.com`, quindi chi
+legge il file può al massimo falsare il confronto dell'allarme.
 
 Le credenziali stanno in `supabase.env` accanto a `vercel.env` (600, fuori dal
 repo):
 
 ```sh
+# una volta sola: genera il token e salva solo il suo sha256 nel database
+TOKEN=$(openssl rand -hex 32)
+HASH=$(printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1)
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -c \
+  "insert into public.drive_agent_token (id, token_sha256) values (true, '$HASH') \
+   on conflict (id) do update set token_sha256 = excluded.token_sha256, updated_at = now()"
+
 mkdir -p "$HOME/Library/Application Support/UTTF"
-printf 'SUPABASE_URL=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\n' \
-  '<url progetto>' '<chiave service role>' > "$HOME/Library/Application Support/UTTF/supabase.env"
+printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\nDRIVE_AGENT_TOKEN=%s\n' \
+  '<url progetto>' '<chiave anon>' "$TOKEN" > "$HOME/Library/Application Support/UTTF/supabase.env"
 chmod 600 "$HOME/Library/Application Support/UTTF/supabase.env"
 ```
 
-Se il file manca lo script lo scrive nel log e va avanti: il tunnel funziona,
-ma l'allarme può partire per un URL vecchio durante un redeploy.
+Per ruotare il token rifai questi passaggi: il vecchio smette di funzionare
+subito. Se il file manca lo script lo scrive nel log e va avanti: il tunnel
+funziona, ma l'allarme può partire per un URL vecchio durante un redeploy.
 
 ### Token
 
