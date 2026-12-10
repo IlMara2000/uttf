@@ -11,6 +11,10 @@
     {
       "path": "/api/maintenance/drive-alert",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/drive/sync",
+      "schedule": "0 2 * * *"
     }
   ]
 }

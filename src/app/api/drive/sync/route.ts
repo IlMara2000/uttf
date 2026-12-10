@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { driveErrorResponse, fetchAgentIndex, requireDriveStaff } from '@/lib/drive-server';
+import { driveAdminClient, driveErrorResponse, fetchAgentIndex, requireDriveStaff } from '@/lib/drive-server';
+import { isMaintenanceAuthorized, maintenanceToken } from '@/lib/maintenance-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,9 +33,16 @@ function folderRowsFor(assets: { folderPath: string }[]) {
   }));
 }
 
-export async function POST(request: Request) {
+export async function handle(request: Request) {
   try {
-    const { client } = await requireDriveStaff(request);
+    // Il pulsante "Sincronizza hard disk" manda la sessione staff; il cron di
+    // Vercel manda il token di manutenzione e usa il service role. Senza questo
+    // secondo ingresso l'indice resta fermo finché nessuno apre la pagina.
+    const expected = maintenanceToken();
+    const client =
+      expected && isMaintenanceAuthorized(request, expected)
+        ? driveAdminClient()
+        : (await requireDriveStaff(request)).client;
     const { root, assets } = await fetchAgentIndex();
     const now = new Date().toISOString();
 
@@ -131,3 +139,6 @@ export async function POST(request: Request) {
     return driveErrorResponse(error, 'DRIVE_SYNC_ERROR');
   }
 }
+
+export const GET = handle;
+export const POST = handle;
