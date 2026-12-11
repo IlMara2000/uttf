@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Ingest del drive: copia Foto e Video da "File Temp/Backup" dentro
+  "Drive Under the Tower Factory", passando dall'API dell'agente (upload
+  firmato). Così i file entrano nell'indice del drive.
+
+  Lo script salta quello che l'indice già conosce, quindi ogni avvio riprende
+  da dove si era fermato e l'uscita con codice 0 (coda vuota) non lo rilancia.
+
+  Installazione (dal root del progetto):
+    cp drive-agent/local-scripts/uttf-ingest.cjs \
+      "$HOME/Library/Application Support/UTTF/uttf-ingest.cjs"
+    sed -e "s|__HOME__|$HOME|g" -e "s|__NODE__|$(command -v node)|g" \
+      drive-agent/local-scripts/com.uttf.drive-ingest.plist \
+      > ~/Library/LaunchAgents/com.uttf.drive-ingest.plist
+    launchctl bootout gui/$(id -u)/com.uttf.drive-ingest 2>/dev/null
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.uttf.drive-ingest.plist
+
+  Controllo:  launchctl print gui/$(id -u)/com.uttf.drive-ingest
+  Riavvio:    launchctl kickstart -k gui/$(id -u)/com.uttf.drive-ingest
+  Stato:      launchctl list | grep uttf   → tre job: drive-agent,
+              drive-quick-tunnel, drive-ingest
+  Log:        ~/Library/Logs/uttf-drive-ingest.log
+
+  Note in drive-agent/local-scripts/README.md.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.uttf.drive-ingest</string>
+	<!-- Script e log stanno in ~/Library/Application Support/UTTF perché
+	     launchd non può leggere il volume esterno del drive. -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>__NODE__</string>
+		<string>__HOME__/Library/Application Support/UTTF/uttf-ingest.cjs</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__HOME__/Library/Application Support/UTTF</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<!-- 1 worker: l'upload passa dall'agente, che calcola anche hash e
+		     anteprima. Alzalo solo se il disco regge la concorrenza. -->
+		<key>INGEST_CONCURRENCY</key>
+		<string>1</string>
+		<key>PATH</key>
+		<string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Rilancia solo se l'uscita non è pulita: codice 3 significa "agente
+	     giù, riprova" oppure un crash. Una corsa conclusa con 0 resta ferma
+	     (la coda è vuota), così non gira a vuoto ogni minuto. -->
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>60</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>Nice</key>
+	<integer>5</integer>
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/uttf-drive-ingest.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/uttf-drive-ingest.log</string>
+</dict>
+</plist>

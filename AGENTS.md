@@ -50,7 +50,7 @@ Le aree staff senza sessione rispondono `307` verso `/login?next=...`: `/dashboa
 L'agente ascolta su `127.0.0.1:8787`; il sito lo raggiunge da un Quick Tunnel Cloudflare, quindi l'URL cambia a ogni riavvio.
 
 ```sh
-launchctl list | grep uttf                                   # due job: drive-agent, drive-quick-tunnel
+launchctl list | grep uttf                                   # tre job: drive-agent, drive-quick-tunnel, drive-ingest
 cat ~/.cloudflared/uttf-drive-quick.url                       # URL corrente
 curl -s -o /dev/null -w '%{http_code}\n' "$(cat ~/.cloudflared/uttf-drive-quick.url)/api/health"   # 200
 tail -n 20 ~/Library/Logs/uttf-drive-tunnel.out.log           # "Supabase: URL agente aggiornato"
@@ -79,3 +79,33 @@ Un `403` significa token di un altro account. Gli escape si raddoppiano passando
 ### 5. Deploy
 
 Un push su `main` avvia il deploy di produzione Vercel. Deve finire `READY` e `https://uttf.vercel.app` deve rispondere `200`. Token e ID del progetto sono in `~/Library/Application Support/UTTF/vercel.env` (fuori dal repo).
+
+### 6. Ingest del drive (`com.uttf.drive-ingest`)
+
+Copia `Foto` e `Video` da `File Temp/Backup` dentro `Drive Under the Tower Factory`, passando dall'API dell'agente: è così che quelle cartelle entrano nell'indice. Senza questo job l'indice resta ai soli file già in `Documenti` e simili. È successo dal 20 novembre al 10 dicembre 2026, perché il job non era registrato in launchd.
+
+Il plist è nel repo: `drive-agent/local-scripts/com.uttf.drive-ingest.plist`. Istruzioni complete in `drive-agent/local-scripts/README.md`.
+
+```sh
+# controllo: devono comparire tre job e lo stato deve essere running
+launchctl list | grep uttf
+launchctl print gui/$(id -u)/com.uttf.drive-ingest | head -8
+tail -n 10 ~/Library/Logs/uttf-drive-ingest.log     # "FINE: copiati=N …" a coda vuota
+```
+
+Installazione o ricarica dopo una modifica (dal root del progetto):
+
+```sh
+cp drive-agent/local-scripts/uttf-ingest.cjs \
+  "$HOME/Library/Application Support/UTTF/uttf-ingest.cjs"
+sed -e "s|__HOME__|$HOME|g" -e "s|__NODE__|$(command -v node)|g" \
+  drive-agent/local-scripts/com.uttf.drive-ingest.plist \
+  > ~/Library/LaunchAgents/com.uttf.drive-ingest.plist
+launchctl bootout gui/$(id -u)/com.uttf.drive-ingest 2>/dev/null
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.uttf.drive-ingest.plist
+launchctl kickstart -k gui/$(id -u)/com.uttf.drive-ingest   # corsa subito
+```
+
+Se il job manca da `launchctl list`, il plist è a posto ma launchd non lo conosce: `bootout`, poi `bootstrap`. Un `Input/output error` al `bootstrap` vuol dire che launchd ha in memoria uno stato rotto: `launchctl load -w` del plist, poi `bootout` e `bootstrap`.
+
+Il job copia con `INGEST_CONCURRENCY=1`, perché ogni file passa dall'agente che calcola hash e anteprima: sotto 1 MB/s, quindi 100 GB richiedono giorni. L'indice si aggiorna al cron delle 2:00 o con `POST /api/drive/sync`.
