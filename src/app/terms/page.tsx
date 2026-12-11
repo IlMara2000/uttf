@@ -261,6 +261,47 @@ const articles = [
     ),
   },
   {
+    id: "passaporto",
+    code: "11-bis",
+    title: "Passaporto digitale e portale delle imprese",
+    body: (
+      <>
+        <p>
+          Il passaporto digitale è gratuito, personale e non trasferibile: si crea un solo
+          passaporto per persona, con username ed email non già usati da altri. Il QR del
+          passaporto contiene solo un codice casuale, non i dati anagrafici, e serve unicamente a
+          ricevere i timbri durante gli eventi UTTF. Chi copia o condivide il proprio QR accetta
+          che i timbri vengano registrati sul proprio passaporto.
+        </p>
+        <p>
+          Il passaporto online si crea a partire dai 14 anni. Per chi ha meno di 14 anni la
+          registrazione online non è disponibile: il passaporto si attiva scrivendo al titolare,
+          che raccoglie il consenso di chi esercita la responsabilità genitoriale, come spiegato
+          nell&rsquo;informativa privacy. I timbri registrano l&rsquo;impresa, l&rsquo;evento e la
+          data, senza orario. I consensi facoltativi si revocano dal passaporto in ogni momento,
+          con traccia storica della revoca. La cancellazione si chiede dal passaporto oppure
+          scrivendo al titolare: l&rsquo;account e i timbri vengono eliminati, salvo obblighi di
+          conservazione previsti dalla legge.
+        </p>
+        <p>
+          Possiamo annullare timbri ottenuti con QR copiati, con eventi non autorizzati o con
+          dati non veritieri, e sospendere o chiudere un passaporto usato in modo improprio. Il
+          passaporto non è un documento di identità e non dà diritto a ingressi, sconti o servizi
+          oltre a quelli indicati per il singolo evento.
+        </p>
+        <p>
+          <strong>Portale delle imprese.</strong> L&rsquo;accesso è riservato alle imprese
+          autorizzate dall&rsquo;associazione. Ogni impresa vede i timbri dei propri eventi e, per
+          le persone che hanno dato il consenso alla condivisione con le imprese, email e
+          telefono. Quei dati si usano solo per rispondere al contatto successivo al timbro, non
+          si cedono a terzi e non si usano per altre finalità. L&rsquo;autorizzazione può essere
+          revocata in qualsiasi momento e l&rsquo;impresa deve cancellare i dati ricevuti quando
+          non servono più al contatto.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "accessibilita",
     code: "12",
     title: "Accessibilità",

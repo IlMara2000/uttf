@@ -25,7 +25,7 @@ export const LEGAL_ENTITY = {
   privacyVersion: "2.2",
   privacyUpdated: "23 novembre 2026",
   cookieUpdated: "29 novembre 2026",
-  termsUpdated: "19 novembre 2026",
+  termsUpdated: "11 dicembre 2026",
   accessibilityUpdated: "19 novembre 2026",
 };
 
