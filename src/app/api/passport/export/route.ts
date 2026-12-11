@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const { data: user } = await client
       .from("passport_users")
       .select(
-        "first_name, last_name, username, email, phone, privacy_accepted_at, marketing_consent, business_data_consent, created_at",
+        "first_name, last_name, username, email, phone, privacy_accepted_at, age_confirmed_at, marketing_consent, business_data_consent, created_at",
       )
       .eq("id", session.id)
       .maybeSingle();

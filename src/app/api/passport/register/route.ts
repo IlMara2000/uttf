@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
         username: input.username,
         qr_token: newQrToken(),
         privacy_accepted_at: new Date().toISOString(),
+        age_confirmed_at: new Date().toISOString(),
         marketing_consent: input.marketing,
         business_data_consent: input.businessData,
         signup_event_id: signupEventId,
@@ -116,6 +117,7 @@ export async function POST(request: NextRequest) {
 
     await client.from("passport_consent_events").insert([
       { user_id: created.id, kind: "privacy", granted: true },
+      { user_id: created.id, kind: "age_confirmed", granted: true },
       { user_id: created.id, kind: "marketing", granted: input.marketing },
       { user_id: created.id, kind: "business_data", granted: input.businessData },
     ]);
