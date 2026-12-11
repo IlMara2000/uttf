@@ -5,7 +5,9 @@ import {
   claimDriveAlert,
   confirmDriveAlert,
   readLastAgentUrl,
+  readStoredAgentState,
   rememberAgentUrl,
+  saveStoredAgentState,
 } from '@/lib/drive-alerts';
 import {
   sendMirrorStallEmail,
@@ -29,6 +31,9 @@ const AGENT_TIMEOUT_MS = 8000;
  * minuto, come il controllo silenzioso che la pagina fa ogni minuto. */
 const AGENT_STATUS_TTL_MS = 60_000;
 const DISK_FOLDERS_TTL_MS = 60_000;
+/** Quanto vale lo stato salvato nel database. Oltre, la pagina richiama
+ * l'agente: può essere spento, e un dato vecchio lo nasconderebbe. */
+const STORED_AGENT_STATE_MAX_AGE_MS = 5 * 60_000;
 
 type Memo<T> = { at: number; value: Promise<T> };
 
@@ -173,9 +178,42 @@ export async function readAgentStatus(
   const reusable = agentStatusMemo && Date.now() - agentStatusMemo.at < AGENT_STATUS_TTL_MS;
   if (!options.fresh && reusable) return agentStatusMemo!.value;
 
+  // Istanza nuova (o cache scaduta): lo stato salvato evita di aspettare il
+  // tunnel, che su un cambio pagina poteva costare secondi.
+  if (!options.fresh && !wait) {
+    const stored = await storedAgentStatus();
+    if (stored) return stored;
+  }
+
   const value = agentStatus(wait);
   // Il cron aspetta le email e non va tenuto in cache: ogni giro controlla davvero.
   if (!wait) agentStatusMemo = { at: Date.now(), value };
+  return value;
+}
+
+/** Stato salvato dall'ultimo controllo, se è recente e viene dallo stesso URL
+ * dell'agente. In quel caso la risposta è immediata e il controllo vero parte
+ * in sottofondo, così lo stato si aggiorna senza tenere ferma la pagina. */
+async function storedAgentStatus(): Promise<DriveAgentStatus | null> {
+  const url = driveAgentUrl();
+  if (!url) return null;
+
+  const stored = await readStoredAgentState();
+  if (!stored || stored.url !== url) return null;
+  const at = Date.parse(stored.fetchedAt);
+  if (!Number.isFinite(at) || Date.now() - at > STORED_AGENT_STATE_MAX_AGE_MS) return null;
+  const health = stored.health as AgentHealth;
+  if (typeof health !== 'object' || health === null) return null;
+
+  const value = Promise.resolve(statusFromHealth(health, agentIsLocal()));
+  agentStatusMemo = { at: Date.now(), value };
+  void agentStatus(false)
+    .then((fresh) => {
+      agentStatusMemo = { at: Date.now(), value: Promise.resolve(fresh) };
+    })
+    .catch(() => {
+      // Resta lo stato salvato: la pagina ha già la sua risposta.
+    });
   return value;
 }
 
@@ -224,10 +262,15 @@ async function agentStatus(wait: boolean): Promise<DriveAgentStatus> {
     return offline;
   }
 
-  // Ha risposto: questo è l'URL da confrontare al prossimo guasto.
-  await rememberAgentUrl(driveAgentUrl());
+  const status = statusFromHealth(health, local);
+  // Ha risposto: questo è l'URL da confrontare al prossimo guasto, e questo è
+  // lo stato che un'istanza nuova riuserà invece di tornare sul tunnel.
+  await Promise.all([
+    rememberAgentUrl(driveAgentUrl()),
+    saveStoredAgentState(driveAgentUrl(), health),
+  ]);
 
-  const backup = backupStatus(health);
+  const backup = status.backup;
   if (backup.stallReason && (await claimDriveAlert(`mirror-stall:${backup.stallReason}`))) {
     await deliverAlert(
       `mirror-stall:${backup.stallReason}`,
@@ -243,6 +286,12 @@ async function agentStatus(wait: boolean): Promise<DriveAgentStatus> {
     );
   }
 
+  return status;
+}
+
+/** Stato da mostrare a partire dal corpo di `/api/health`: lo stesso codice
+ * serve alla chiamata diretta e alla copia salvata nel database. */
+function statusFromHealth(health: AgentHealth, local: boolean): DriveAgentStatus {
   return {
     reachable: true,
     local,
@@ -251,7 +300,7 @@ async function agentStatus(wait: boolean): Promise<DriveAgentStatus> {
     bytes: driveNumberOrNull(health.bytes),
     freeBytes: driveNumberOrNull(health.disk?.free),
     totalBytes: driveNumberOrNull(health.disk?.total),
-    backup,
+    backup: backupStatus(health),
     error: null,
   };
 }
