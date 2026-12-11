@@ -1,3 +1,4 @@
+import "./public-site.css";
 import { Suspense } from "react";
 import HomePageClient from "@/components/HomePageClient";
 import { loadHomePhoto } from "@/lib/home-photo";

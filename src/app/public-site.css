@@ -169,17 +169,7 @@
   flex-direction: column;
   align-items: flex-start;
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font:
-    10px var(--font-mono),
-    monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 500;
-}
+/* `.eyebrow` sta in globals.css: serve anche a bio e staff. */
 .status-dot {
   width: 8px;
   height: 8px;
@@ -3765,6 +3755,5 @@
 .clay-button,
 .hero-actions .clay-button { font-size: 11px; }
 .site-topline { font-size: 10px; }
-.eyebrow { font-size: 11px; }
 .section-kicker { font-size: 11px; }
 .public-site .section-kicker > span:first-child { font-size: 11px; }

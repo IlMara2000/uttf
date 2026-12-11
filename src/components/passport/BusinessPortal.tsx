@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Loader2, LogOut, ScanLine, ShieldCheck, Stamp } from "lucide-react";
 import { italianDate } from "@/lib/passport/model";
 import PwaInstall from "./PwaInstall";
-import QrScanner from "./QrScanner";
+
+/** jsQR serve solo quando l'impresa apre la fotocamera: arriva a parte. */
+const QrScanner = dynamic(() => import("./QrScanner"), {
+  ssr: false,
+  loading: () => <p className="pp-notice">Carico la fotocamera…</p>,
+});
 
 type Business = { id: string; name: string; contactName: string; email: string; socialUrl: string };
 type BusinessEvent = { id: string; name: string; location: string; startsOn: string; endsOn: string; openToday: boolean };

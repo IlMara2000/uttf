@@ -1,3 +1,4 @@
+import "../management.css";
 import type { Metadata } from "next";
 import { noIndexMetadata } from "../seo";
 

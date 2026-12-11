@@ -6,7 +6,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import { MotionConfig } from "framer-motion";
 import FactoryMotion from "./FactoryMotion";
 import FloatingMenuToggle from "./FloatingMenuToggle";
 import floatingMenuStyles from "./FloatingMenuToggle.module.css";
@@ -98,22 +97,13 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
   }
 
   if (isManagement)
-    return (
-      <MotionConfig reducedMotion="user">
-        <div className="management-site">{children}</div>
-      </MotionConfig>
-    );
+    return <div className="management-site">{children}</div>;
 
   if (isStaffSurface)
-    return (
-      <MotionConfig reducedMotion="user">
-        <div className="staff-surface">{children}</div>
-      </MotionConfig>
-    );
+    return <div className="staff-surface">{children}</div>;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="public-site">
+    <div className="public-site">
         <a className="skip-link" href="#site-content">
           Vai al contenuto
         </a>
@@ -276,7 +266,6 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </footer>
-      </div>
-    </MotionConfig>
+    </div>
   );
 }

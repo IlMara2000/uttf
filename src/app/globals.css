@@ -93,6 +93,19 @@
 }
 
 /* Shared staff primitives retain their API and use the new solid surfaces. */
+/* Etichetta piccola in maiuscoletto: la usano il sito pubblico, il bio e le
+ * superfici staff che mostrano il modulo di prenotazione. Sta qui perché
+ * `globals.css` è l'unico foglio caricato da ogni pagina. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 11px var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
 @utility glass-panel {
   background-color: #202020;
   border: 2px solid #555;
