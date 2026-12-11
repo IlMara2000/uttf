@@ -123,9 +123,12 @@ export default function DrivePage() {
   const filtersRef = useRef({ folder: '', search: '', showAll: false, page: 1 });
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failedPollsRef = useRef(0);
-  // Numero dell'ultima richiesta partita: una risposta arrivata in ritardo non
-  // deve sovrascrivere i file del filtro scelto dopo.
-  const requestIdRef = useRef(0);
+  // Numeri delle ultime richieste partite: una risposta arrivata in ritardo non
+  // deve sovrascrivere i file del filtro scelto dopo. Elenco e controllo
+  // silenzioso dei numeri hanno contatori distinti: il secondo non porta file,
+  // quindi non può annullare un elenco chiesto dopo di lui.
+  const listRequestRef = useRef(0);
+  const statusRequestRef = useRef(0);
   const tokenRef = useRef<{ token: string; expiresAt: number } | null>(null);
 
   // Token in memoria, aggiornato da onAuthStateChange. Una getSession() per
@@ -174,7 +177,9 @@ export default function DrivePage() {
 
   const load = useCallback(
     async (silent = false) => {
-      const requestId = ++requestIdRef.current;
+      const requestId = silent ? ++statusRequestRef.current : ++listRequestRef.current;
+      const isLatest = () =>
+        silent ? requestId === statusRequestRef.current : requestId === listRequestRef.current;
       if (!silent) {
         setLoading(true);
         setError('');
@@ -184,7 +189,7 @@ export default function DrivePage() {
           // Solo numeri e stato: gli asset restano quelli in pagina, quindi le
           // anteprime non ricevono URL firmati nuovi e il browser non le riscarica.
           const status = (await (await request('/api/drive/status')).json()) as DriveStatusPayload;
-          if (requestId !== requestIdRef.current) return;
+          if (!isLatest()) return;
           // Un solo controllo fallito non spegne l'agente in pagina: serve il secondo di fila.
           if (status.agent.reachable) failedPollsRef.current = 0;
           else failedPollsRef.current += 1;
@@ -216,8 +221,8 @@ export default function DrivePage() {
         const payload = (await (
           await request(`/api/drive?${params.toString()}`)
         ).json()) as DriveIndexPayload;
-        // Nel frattempo è partita una richiesta più nuova: questa risposta è vecchia.
-        if (requestId !== requestIdRef.current) return;
+        // Nel frattempo è partito un elenco più nuovo: questa risposta è vecchia.
+        if (!isLatest()) return;
 
         // Se i file sono diminuiti l'ultima pagina può sparire: si torna indietro.
         const lastPage = Math.max(1, Math.ceil(payload.filtered / Math.max(1, payload.pageSize)));
@@ -232,14 +237,14 @@ export default function DrivePage() {
         // Un aggiornamento silenzioso non cancella dati o errori visibili: ci pensa
         // il prossimo Aggiorna a mostrare cosa non va. Lo stesso vale per una
         // richiesta vecchia: l'errore non deve coprire la griglia aggiornata.
-        if (silent || requestId !== requestIdRef.current) return;
+        if (silent || !isLatest()) return;
         setData(null);
         setBaselineAssets(null);
         setError(
           loadError instanceof Error ? loadError.message : 'Indice del drive non disponibile.',
         );
       } finally {
-        if (!silent && requestId === requestIdRef.current) setLoading(false);
+        if (!silent && isLatest()) setLoading(false);
       }
     },
     [request],
