@@ -580,7 +580,7 @@ export default function DrivePage() {
       await request('/api/drive/tags', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId: asset.id, tag: value, action }),
+        body: JSON.stringify({ relPath: asset.relPath, tag: value, action }),
       });
       await load();
     } catch (tagError) {
