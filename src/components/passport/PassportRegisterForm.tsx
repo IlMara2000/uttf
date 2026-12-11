@@ -18,6 +18,7 @@ export default function PassportRegisterForm() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [usernameTouched, setUsernameTouched] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [businessData, setBusinessData] = useState(false);
@@ -54,6 +55,7 @@ export default function PassportRegisterForm() {
           phone,
           email,
           username,
+          ageConfirmed,
           privacy,
           marketing,
           businessData,
@@ -150,6 +152,15 @@ export default function PassportRegisterForm() {
           )}
 
           <div className="pp-settings" style={{ margin: "8px 0 16px" }}>
+            <label className="pp-toggle">
+              <input type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} required />
+              <span>
+                Confermo di avere almeno 14 anni.
+                <small>
+                  Il passaporto online si crea dai 14 anni. Per chi ha meno di 14 anni il passaporto si attiva scrivendo al titolare.
+                </small>
+              </span>
+            </label>
             <label className="pp-toggle">
               <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} required />
               <span>

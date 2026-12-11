@@ -274,8 +274,10 @@ const articles = [
           che i timbri vengano registrati sul proprio passaporto.
         </p>
         <p>
-          Il passaporto online si crea a partire dai 14 anni. Per chi ha meno di 14 anni la
-          registrazione online non è disponibile: il passaporto si attiva scrivendo al titolare,
+          Il passaporto online si crea a partire dai 14 anni: il modulo di registrazione chiede
+          di confermare l&rsquo;età e senza la conferma non si può completare. Per chi ha meno di
+          14 anni la registrazione online non è disponibile: il passaporto si attiva scrivendo al
+          titolare,
           che raccoglie il consenso di chi esercita la responsabilità genitoriale, come spiegato
           nell&rsquo;informativa privacy. I timbri registrano l&rsquo;impresa, l&rsquo;evento e la
           data, senza orario. I consensi facoltativi si revocano dal passaporto in ogni momento,

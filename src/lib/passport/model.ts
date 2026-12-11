@@ -22,6 +22,7 @@ export type RegistrationInput = {
   phone: string;
   email: string;
   username: string;
+  ageConfirmed: true;
   privacy: true;
   marketing: boolean;
   businessData: boolean;
@@ -91,6 +92,11 @@ export function validateRegistration(value: unknown): RegistrationInput {
       "Lo username deve avere da 3 a 24 caratteri: lettere minuscole, numeri, punto, trattino o underscore.",
     );
   }
+  if (v.ageConfirmed !== true) {
+    throw new Error(
+      "Il passaporto online si crea a partire dai 14 anni. Per chi ha meno di 14 anni il passaporto si attiva scrivendo al titolare.",
+    );
+  }
   if (v.privacy !== true) {
     throw new Error("Leggi l’informativa privacy e accetta per continuare.");
   }
@@ -101,6 +107,7 @@ export function validateRegistration(value: unknown): RegistrationInput {
     phone,
     email,
     username,
+    ageConfirmed: true,
     privacy: true,
     marketing: v.marketing === true,
     businessData: v.businessData === true,
