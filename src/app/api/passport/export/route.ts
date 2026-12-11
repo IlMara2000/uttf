@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { errorResponse, fail, NO_STORE } from "@/lib/passport/api";
+import { errorResponse, fail, missingColumn, NO_STORE } from "@/lib/passport/api";
 import { passportAdmin } from "@/lib/passport/server";
 import { readSession } from "@/lib/passport/session";
 
@@ -13,13 +13,24 @@ export async function GET(request: NextRequest) {
     if (!session) return fail("Accedi al passaporto.", 401);
 
     const client = passportAdmin();
-    const { data: user } = await client
+    const baseColumns =
+      "first_name, last_name, username, email, phone, privacy_accepted_at, marketing_consent, business_data_consent, created_at";
+    const withAge = await client
       .from("passport_users")
-      .select(
-        "first_name, last_name, username, email, phone, privacy_accepted_at, age_confirmed_at, marketing_consent, business_data_consent, created_at",
-      )
+      .select(`${baseColumns}, age_confirmed_at`)
       .eq("id", session.id)
       .maybeSingle();
+    let user = withAge.data as (Record<string, unknown> & { username: string }) | null;
+    // Finché la migrazione non è applicata la colonna manca: l’export resta
+    // disponibile, senza la data della conferma.
+    if (missingColumn(withAge.error, "age_confirmed_at")) {
+      const retry = await client
+        .from("passport_users")
+        .select(baseColumns)
+        .eq("id", session.id)
+        .maybeSingle();
+      user = retry.data as (Record<string, unknown> & { username: string }) | null;
+    }
     if (!user) return fail("Passaporto non trovato.", 401);
 
     const { data: stamps } = await client

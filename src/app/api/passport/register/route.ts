@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { readJson } from "@/lib/request-json";
-import { errorResponse, fail, failWith, ok, rateTake, sameOrigin } from "@/lib/passport/api";
+import { errorResponse, fail, failWith, missingColumn, ok, rateTake, sameOrigin } from "@/lib/passport/api";
 import { loadPassport } from "@/lib/passport/data";
 import { usernameSuggestions, validateRegistration } from "@/lib/passport/model";
 import { sendPassportWelcome } from "@/lib/passport/email";
@@ -85,23 +85,31 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     if (byEmail) return fail("Esiste già un passaporto con questa email.", 409);
 
-    const { data: created, error } = await client
+    const now = new Date().toISOString();
+    const payload = {
+      first_name: input.firstName,
+      last_name: input.lastName,
+      phone: input.phone,
+      email: input.email,
+      username: input.username,
+      qr_token: newQrToken(),
+      privacy_accepted_at: now,
+      marketing_consent: input.marketing,
+      business_data_consent: input.businessData,
+      signup_event_id: signupEventId,
+    };
+    let { data: created, error } = await client
       .from("passport_users")
-      .insert({
-        first_name: input.firstName,
-        last_name: input.lastName,
-        phone: input.phone,
-        email: input.email,
-        username: input.username,
-        qr_token: newQrToken(),
-        privacy_accepted_at: new Date().toISOString(),
-        age_confirmed_at: new Date().toISOString(),
-        marketing_consent: input.marketing,
-        business_data_consent: input.businessData,
-        signup_event_id: signupEventId,
-      })
+      .insert({ ...payload, age_confirmed_at: now })
       .select("id")
       .single();
+    // Finché la migrazione non è applicata la colonna manca: la registrazione
+    // non deve fallire per questo.
+    if (missingColumn(error, "age_confirmed_at")) {
+      const retry = await client.from("passport_users").insert(payload).select("id").single();
+      created = retry.data;
+      error = retry.error;
+    }
     if (error || !created) {
       if (error?.code === "23505") {
         return failWith(
@@ -117,10 +125,14 @@ export async function POST(request: NextRequest) {
 
     await client.from("passport_consent_events").insert([
       { user_id: created.id, kind: "privacy", granted: true },
-      { user_id: created.id, kind: "age_confirmed", granted: true },
       { user_id: created.id, kind: "marketing", granted: input.marketing },
       { user_id: created.id, kind: "business_data", granted: input.businessData },
     ]);
+    // Traccia della dichiarazione: richiede il tipo age_confirmed, che arriva
+    // con la migrazione. Se manca, gli altri consensi restano registrati.
+    await client
+      .from("passport_consent_events")
+      .insert({ user_id: created.id, kind: "age_confirmed", granted: true });
 
     const response = ok({ passport: await loadPassport(client, created.id) }, 201);
     attachSession(response, "user", created.id);
