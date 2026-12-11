@@ -65,6 +65,13 @@ export function missingColumn(error: unknown, column: string): boolean {
   return Boolean(e.message?.includes(column) && e.message.includes("does not exist"));
 }
 
+/** Avviso nei log quando la colonna di una migrazione non è ancora presente. */
+export function warnMissingColumn(column: string): void {
+  console.warn(
+    `[passport] Colonna ${column} assente: la migrazione non è applicata. La data non viene salvata.`,
+  );
+}
+
 export function errorResponse(error: unknown): Response {
   if (error instanceof Response) return error;
   console.error("PASSPORT_API_ERROR", error instanceof Error ? error.message : "unknown");

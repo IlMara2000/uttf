@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { errorResponse, fail, missingColumn, NO_STORE } from "@/lib/passport/api";
+import { errorResponse, fail, missingColumn, NO_STORE, warnMissingColumn } from "@/lib/passport/api";
 import { passportAdmin } from "@/lib/passport/server";
 import { readSession } from "@/lib/passport/session";
 
@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     // Finché la migrazione non è applicata la colonna manca: l’export resta
     // disponibile, senza la data della conferma.
     if (missingColumn(withAge.error, "age_confirmed_at")) {
+      warnMissingColumn("age_confirmed_at");
       const retry = await client
         .from("passport_users")
         .select(baseColumns)
