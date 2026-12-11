@@ -138,6 +138,10 @@ export default function DrivePage() {
   const [page, setPage] = useState(initialFilters.page);
   // Filtri correnti per le richieste lanciate fuori dal render (azioni, Aggiorna).
   const filtersRef = useRef({ folder: '', search: '', showAll: false, page: 1 });
+  // Cronologia: la prima scrittura corregge l'indirizzo (replace), le altre
+  // aggiungono una voce, così Indietro e Avanti riaprono l'elenco giusto.
+  const addressStartedRef = useRef(false);
+  const replaceAddressRef = useRef(false);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failedPollsRef = useRef(0);
   // Numeri delle ultime richieste partite: una risposta arrivata in ritardo non
@@ -242,8 +246,10 @@ export default function DrivePage() {
         if (!isLatest()) return;
 
         // Se i file sono diminuiti l'ultima pagina può sparire: si torna indietro.
+        // La correzione sostituisce la voce di cronologia, non ne aggiunge una.
         const lastPage = Math.max(1, Math.ceil(payload.filtered / Math.max(1, payload.pageSize)));
         if (current.page > lastPage) {
+          replaceAddressRef.current = true;
           setPage(lastPage);
           return;
         }
@@ -319,9 +325,9 @@ export default function DrivePage() {
     return () => document.removeEventListener('click', handle);
   }, [folderMenu]);
 
-  // Ogni cambio di filtro o pagina si riscrive nell'indirizzo, senza ricaricare
-  // la pagina e senza aggiungere voci alla cronologia.
-  useEffect(() => {
+  // Scrive cartella, ricerca e pagina nell'indirizzo. La prima volta sostituisce
+  // la voce (normalizzazione), poi ogni cambio ne aggiunge una per la cronologia.
+  const writeAddress = useCallback(() => {
     const params = new URLSearchParams();
     if (folder) params.set('folder', folder);
     if (search.trim()) params.set('q', search.trim());
@@ -329,18 +335,45 @@ export default function DrivePage() {
     if (page > 1) params.set('page', String(page));
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ''}`;
-    if (next === `${window.location.pathname}${window.location.search}`) return;
-    window.history.replaceState(null, '', next);
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (next === current) {
+      addressStartedRef.current = true;
+      replaceAddressRef.current = false;
+      return;
+    }
+    const replace = !addressStartedRef.current || replaceAddressRef.current;
+    addressStartedRef.current = true;
+    replaceAddressRef.current = false;
+    window.history[replace ? 'replaceState' : 'pushState'](null, '', next);
   }, [folder, page, search, showAll]);
 
-  // Cartella, ricerca, "Tutti i file" e pagina cambiano la richiesta al server:
-  // un breve ritardo evita una chiamata per ogni lettera digitata.
+  // Indietro e Avanti del browser riportano l'elenco all'indirizzo che scelgono.
+  useEffect(() => {
+    const apply = () => {
+      const next = filtersFromAddress();
+      // La pagina scritta nell'indirizzo non è una novità da aggiungere.
+      replaceAddressRef.current = false;
+      setFolder(next.folder);
+      setSearch(next.search);
+      setShowAll(next.showAll);
+      setPage(next.page);
+      setUploadFolder(next.folder);
+    };
+    window.addEventListener('popstate', apply);
+    return () => window.removeEventListener('popstate', apply);
+  }, []);
+
+  // Cartella, ricerca, "Tutti i file" e pagina cambiano elenco e indirizzo:
+  // un breve ritardo evita una chiamata (e una voce di cronologia) per ogni lettera.
   useEffect(() => {
     filtersRef.current = { folder, search, showAll, page };
     if (!access) return;
-    const timer = setTimeout(() => void load(), 250);
+    const timer = setTimeout(() => {
+      writeAddress();
+      void load();
+    }, 250);
     return () => clearTimeout(timer);
-  }, [access, load, folder, search, showAll, page]);
+  }, [access, load, folder, search, showAll, page, writeAddress]);
 
   // Spazio e file cambiano anche senza di noi: si rileggono senza svuotare la griglia.
   // Senza indice in pagina non c'è nulla da aggiornare in modo silenzioso.
