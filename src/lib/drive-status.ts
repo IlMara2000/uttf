@@ -24,6 +24,16 @@ import {
  * aggiornare numeri e stato senza rigenerare le firme delle anteprime. */
 
 const AGENT_TIMEOUT_MS = 8000;
+/** L'agente risponde dal tunnel e le anteprime lo tengono occupato: un cambio
+ * pagina non deve mettersi in coda dietro a quel traffico. Lo stato vale un
+ * minuto, come il controllo silenzioso che la pagina fa ogni minuto. */
+const AGENT_STATUS_TTL_MS = 60_000;
+const DISK_FOLDERS_TTL_MS = 60_000;
+
+type Memo<T> = { at: number; value: Promise<T> };
+
+let agentStatusMemo: Memo<DriveAgentStatus> | null = null;
+let diskFoldersMemo: Memo<string[]> | null = null;
 
 type AgentMirror = {
   configured?: unknown;
@@ -151,12 +161,25 @@ async function reportAgentUnreachable(error: string, local: boolean, wait: boole
 export type ReadAgentStatusOptions = {
   /** Attende la fine degli invii email prima di rispondere (per il cron). */
   awaitAlerts?: boolean;
+  /** Salta lo stato tenuto da poco: serve al cron, che deve controllare ora. */
+  fresh?: boolean;
 };
 
+/** Stato dell'agente, riusato per pochi secondi (vedi AGENT_STATUS_TTL_MS). */
 export async function readAgentStatus(
   options: ReadAgentStatusOptions = {},
 ): Promise<DriveAgentStatus> {
   const wait = options.awaitAlerts === true;
+  const reusable = agentStatusMemo && Date.now() - agentStatusMemo.at < AGENT_STATUS_TTL_MS;
+  if (!options.fresh && reusable) return agentStatusMemo!.value;
+
+  const value = agentStatus(wait);
+  // Il cron aspetta le email e non va tenuto in cache: ogni giro controlla davvero.
+  if (!wait) agentStatusMemo = { at: Date.now(), value };
+  return value;
+}
+
+async function agentStatus(wait: boolean): Promise<DriveAgentStatus> {
   const local = agentIsLocal();
   const offline: DriveAgentStatus = {
     reachable: false,
@@ -233,8 +256,24 @@ export async function readAgentStatus(
   };
 }
 
-/** Cartelle reali sul disco (anche vuote): l'indice conosce solo quelle con file. */
+/** Le operazioni sulle cartelle cambiano il disco: lo stato tenuto va buttato,
+ * altrimenti la cartella appena creata non compare per un minuto. */
+export function forgetDriveFolders() {
+  diskFoldersMemo = null;
+}
+
+/** Cartelle reali sul disco (anche vuote): l'indice conosce solo quelle con
+ * file. Riusate per un minuto, arrivano dallo stesso tunnel delle anteprime. */
 async function readDiskFolders(): Promise<string[]> {
+  if (diskFoldersMemo && Date.now() - diskFoldersMemo.at < DISK_FOLDERS_TTL_MS) {
+    return diskFoldersMemo.value;
+  }
+  const value = fetchDiskFolders();
+  diskFoldersMemo = { at: Date.now(), value };
+  return value;
+}
+
+async function fetchDiskFolders(): Promise<string[]> {
   try {
     const response = await fetchAgent('/api/folders', {}, AGENT_TIMEOUT_MS);
     if (!response.ok) return [];

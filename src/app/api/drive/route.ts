@@ -147,13 +147,13 @@ export async function GET(request: Request) {
 
     const tagged = term ? await taggedPaths(client, term, folder) : [];
 
-    // Prima il conteggio del filtro: così una pagina oltre la fine si riporta
-    // sull'ultima invece di far fallire la lettura (PostgREST risponde 416).
     const countQuery = client.from('drive_assets').select('rel_path', {
       count: 'exact',
       head: true,
     });
-    const counted = await (term
+    // Il conteggio del filtro serve ai numeri "1–120 di 5722": viaggia insieme
+    // alla pagina invece di attenderla, così il cambio pagina costa un giro solo.
+    const filteredQuery = term
       ? // Dentro la cartella aperta: il percorso relativo la contiene già.
         (folder ? countQuery.like('rel_path', `${folder}/%`) : countQuery).or(
           searchOrClause(term, tagged),
@@ -161,7 +161,33 @@ export async function GET(request: Request) {
       : // Come nel Finder: solo i file direttamente dentro la cartella aperta.
         showAll
         ? countQuery
-        : countQuery.eq('folder_path', folder));
+        : countQuery.eq('folder_path', folder);
+
+    const pageQuery = (targetPage: number) => {
+      let query = client.from('drive_assets').select(ASSET_COLUMNS);
+      if (term) {
+        if (folder) query = query.like('rel_path', `${folder}/%`);
+        query = query.or(searchOrClause(term, tagged));
+      } else if (!showAll) {
+        query = query.eq('folder_path', folder);
+      }
+      const start = (targetPage - 1) * pageSize;
+      return query
+        .order('captured_at', { ascending: false })
+        .order('rel_path', { ascending: true })
+        .range(start, start + pageSize - 1);
+    };
+
+    const [firstPage, counted, tagsResult, agent, folders, index, alert] = await Promise.all([
+      pageQuery(page),
+      filteredQuery,
+      client.from('drive_tags').select('id, name, color').order('name'),
+      readAgentStatus(),
+      readFolders(client),
+      readIndexSummary(client),
+      readDriveAlertState(),
+    ]);
+
     if (counted.error) {
       throw new DriveError(
         'Lettura dei file indicizzati non riuscita. Hai applicato la migrazione SQL?',
@@ -171,27 +197,9 @@ export async function GET(request: Request) {
     const filtered = counted.count ?? 0;
     const lastPage = Math.max(1, Math.ceil(filtered / pageSize));
     const safePage = Math.min(page, lastPage);
-
-    let dataQuery = client.from('drive_assets').select(ASSET_COLUMNS);
-    if (term) {
-      if (folder) dataQuery = dataQuery.like('rel_path', `${folder}/%`);
-      dataQuery = dataQuery.or(searchOrClause(term, tagged));
-    } else if (!showAll) {
-      dataQuery = dataQuery.eq('folder_path', folder);
-    }
-
-    const from = (safePage - 1) * pageSize;
-    const [assetsResult, tagsResult, agent, folders, index, alert] = await Promise.all([
-      dataQuery
-        .order('captured_at', { ascending: false })
-        .order('rel_path', { ascending: true })
-        .range(from, from + pageSize - 1),
-      client.from('drive_tags').select('id, name, color').order('name'),
-      readAgentStatus(),
-      readFolders(client),
-      readIndexSummary(client),
-      readDriveAlertState(),
-    ]);
+    // Solo quando la pagina scritta nell'indirizzo non esiste più (file tolti)
+    // si rilegge l'ultima: PostgREST rifiuta una posizione oltre la fine.
+    const assetsResult = safePage === page ? firstPage : await pageQuery(safePage);
 
     if (assetsResult.error) {
       throw new DriveError(

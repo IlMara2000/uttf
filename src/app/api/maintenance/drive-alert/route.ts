@@ -43,7 +43,7 @@ async function handle(request: Request) {
     );
   }
 
-  const agent = await readAgentStatus({ awaitAlerts: true });
+  const agent = await readAgentStatus({ awaitAlerts: true, fresh: true });
   const payload = {
     reachable: agent.reachable,
     stallReason: agent.backup.stallReason,

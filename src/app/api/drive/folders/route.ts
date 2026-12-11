@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { DriveError, driveErrorResponse, fetchAgent, requireDriveStaff } from '@/lib/drive-server';
+import { forgetDriveFolders } from '@/lib/drive-status';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       );
     }
 
+    forgetDriveFolders();
     return NextResponse.json(
       { folder: typeof body?.folder === 'string' ? body.folder : folder },
       { status: 201, headers },
@@ -83,6 +85,7 @@ export async function PATCH(request: Request) {
       );
     }
 
+    forgetDriveFolders();
     return NextResponse.json(
       { folder: typeof body?.folder === 'string' ? body.folder : to },
       { status: 200, headers },
@@ -121,6 +124,7 @@ export async function DELETE(request: Request) {
       );
     }
 
+    forgetDriveFolders();
     return NextResponse.json({ folder }, { status: 200, headers });
   } catch (error) {
     return driveErrorResponse(error, 'DRIVE_FOLDER_ERROR');

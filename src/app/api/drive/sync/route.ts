@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { driveAdminClient, driveErrorResponse, fetchAgentIndex, requireDriveStaff } from '@/lib/drive-server';
 import { isMaintenanceAuthorized, maintenanceToken } from '@/lib/maintenance-auth';
+import { forgetDriveFolders } from '@/lib/drive-status';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -137,6 +138,9 @@ export async function handle(request: Request) {
       const { error } = await client.from('drive_assets').upsert(group, { onConflict: 'rel_path' });
       if (error) throw error;
     }
+
+    // L'indice è appena stato riletto dal disco: la cache delle cartelle è vecchia.
+    forgetDriveFolders();
 
     return NextResponse.json(
       {
