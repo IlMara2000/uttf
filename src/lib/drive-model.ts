@@ -91,8 +91,13 @@ export type DriveStatusPayload = {
 };
 
 export type DriveIndexPayload = DriveStatusPayload & {
+  /** Una pagina di file: il resto dell'indice si chiede cambiando `page`. */
   assets: DriveAsset[];
   tags: DriveTag[];
+  page: number;
+  pageSize: number;
+  /** File che corrispondono al filtro corrente (cartella, ricerca, "Tutti"). */
+  filtered: number;
 };
 
 const MAX_TAG_LENGTH = 40;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DriveError,
   driveErrorResponse,
@@ -21,7 +22,15 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'private, no-store' };
-const MAX_ASSETS = 500;
+
+/** Una pagina di file per richiesta: l'indice cresce (migliaia di file) e la
+ * pagina non deve scaricare tutto per mostrarne una schermata. */
+const DEFAULT_PAGE_SIZE = 120;
+const MAX_PAGE_SIZE = 200;
+const MAX_SEARCH_LENGTH = 80;
+/** I percorsi dei file con un tag che corrisponde alla ricerca: pochi, il resto
+ * della ricerca va su nome e percorso. */
+const MAX_TAG_SEARCH_PATHS = 100;
 
 type AssetRow = {
   remote_id: string;
@@ -41,6 +50,9 @@ type AssetRow = {
   drive_asset_tags?: { drive_tags?: DriveTag | DriveTag[] | null }[] | null;
 };
 
+const ASSET_COLUMNS =
+  'remote_id, name, folder_path, rel_path, mime, kind, size_bytes, sha256, duplicate_of, width, height, duration_seconds, has_thumb, captured_at, updated_at, drive_asset_tags(drive_tags(id, name, color))';
+
 function tagsOf(row: AssetRow): DriveTag[] {
   return (row.drive_asset_tags ?? [])
     .flatMap((link) => {
@@ -50,18 +62,128 @@ function tagsOf(row: AssetRow): DriveTag[] {
     .filter((tag): tag is DriveTag => Boolean(tag?.id && tag?.name));
 }
 
+/** Percorso relativo della cartella aperta: niente radice assoluta, niente `..`.
+ * null = parametro non valido. */
+function driveFolderParam(value: string | null) {
+  const path = (value ?? '').trim();
+  if (!path) return '';
+  if (path.length > 1024 || path.startsWith('/') || path.includes('\\')) return null;
+  if (path.split('/').some((part) => !part || part === '.' || part === '..')) return null;
+  return path;
+}
+
+/** Il testo finisce dentro un filtro PostgREST (`or`, `ilike`): i caratteri che
+ * ne cambiano la sintassi si tolgono invece di provare a isolarli. */
+function driveSearchTerm(value: string | null) {
+  return (value ?? '')
+    .replace(/[*%_(),"\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SEARCH_LENGTH);
+}
+
+function positiveInteger(value: string | null, fallback: number, max: number) {
+  const number = Math.round(Number(value));
+  if (!Number.isFinite(number) || number < 1) return fallback;
+  return Math.min(number, max);
+}
+
+/** File che hanno un tag il cui nome contiene il testo cercato. */
+async function taggedPaths(client: SupabaseClient, term: string, folder: string) {
+  const { data: tags, error } = await client
+    .from('drive_tags')
+    .select('id')
+    .ilike('name', `%${term}%`)
+    .limit(20);
+  if (error || !tags?.length) return [];
+
+  const { data: links } = await client
+    .from('drive_asset_tags')
+    .select('rel_path')
+    .in(
+      'tag_id',
+      tags.map((tag) => (tag as { id: string }).id),
+    )
+    .order('rel_path')
+    .limit(MAX_TAG_SEARCH_PATHS * 5);
+  if (!links?.length) return [];
+
+  const prefix = folder ? `${folder}/` : '';
+  const paths: string[] = [];
+  for (const link of links as { rel_path: string }[]) {
+    const path = link.rel_path;
+    if (prefix && !path.startsWith(prefix)) continue;
+    // Le virgolette spezzerebbero la lista `in.(...)` del filtro.
+    if (path.includes('"')) continue;
+    paths.push(path);
+    if (paths.length >= MAX_TAG_SEARCH_PATHS) break;
+  }
+  return paths;
+}
+
+/** Nome o percorso, più i file che hanno un tag con quel nome. */
+function searchOrClause(term: string, tagged: string[]) {
+  const clauses = [`rel_path.ilike.*${term}*`];
+  if (tagged.length > 0) {
+    clauses.push(`rel_path.in.(${tagged.map((path) => `"${path}"`).join(',')})`);
+  }
+  return clauses.join(',');
+}
+
 export async function GET(request: Request) {
   try {
     const { client } = await requireDriveStaff(request);
+    const url = new URL(request.url);
 
-    const [assetsResult, tagsResult, agent, folders, index, alert] = await Promise.all([
-      client
-        .from('drive_assets')
-        .select(
-          'remote_id, name, folder_path, rel_path, mime, kind, size_bytes, sha256, duplicate_of, width, height, duration_seconds, has_thumb, captured_at, updated_at, drive_asset_tags(drive_tags(id, name, color))',
+    const folder = driveFolderParam(url.searchParams.get('folder'));
+    if (folder === null) throw new DriveError('Cartella non valida.', 400);
+
+    const term = driveSearchTerm(url.searchParams.get('q'));
+    const showAll = url.searchParams.get('all') === '1';
+    const pageSize = positiveInteger(url.searchParams.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    const page = positiveInteger(url.searchParams.get('page'), 1, 1_000_000);
+
+    const tagged = term ? await taggedPaths(client, term, folder) : [];
+
+    // Prima il conteggio del filtro: così una pagina oltre la fine si riporta
+    // sull'ultima invece di far fallire la lettura (PostgREST risponde 416).
+    const countQuery = client.from('drive_assets').select('rel_path', {
+      count: 'exact',
+      head: true,
+    });
+    const counted = await (term
+      ? // Dentro la cartella aperta: il percorso relativo la contiene già.
+        (folder ? countQuery.like('rel_path', `${folder}/%`) : countQuery).or(
+          searchOrClause(term, tagged),
         )
+      : // Come nel Finder: solo i file direttamente dentro la cartella aperta.
+        showAll
+        ? countQuery
+        : countQuery.eq('folder_path', folder));
+    if (counted.error) {
+      throw new DriveError(
+        'Lettura dei file indicizzati non riuscita. Hai applicato la migrazione SQL?',
+        500,
+      );
+    }
+    const filtered = counted.count ?? 0;
+    const lastPage = Math.max(1, Math.ceil(filtered / pageSize));
+    const safePage = Math.min(page, lastPage);
+
+    let dataQuery = client.from('drive_assets').select(ASSET_COLUMNS);
+    if (term) {
+      if (folder) dataQuery = dataQuery.like('rel_path', `${folder}/%`);
+      dataQuery = dataQuery.or(searchOrClause(term, tagged));
+    } else if (!showAll) {
+      dataQuery = dataQuery.eq('folder_path', folder);
+    }
+
+    const from = (safePage - 1) * pageSize;
+    const [assetsResult, tagsResult, agent, folders, index, alert] = await Promise.all([
+      dataQuery
         .order('captured_at', { ascending: false })
-        .limit(MAX_ASSETS),
+        .order('rel_path', { ascending: true })
+        .range(from, from + pageSize - 1),
       client.from('drive_tags').select('id, name, color').order('name'),
       readAgentStatus(),
       readFolders(client),
@@ -118,6 +240,9 @@ export async function GET(request: Request) {
       agent,
       syncedAt: index.syncedAt,
       alert,
+      page: safePage,
+      pageSize,
+      filtered,
     };
 
     return NextResponse.json(payload, { headers });

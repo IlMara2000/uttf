@@ -117,8 +117,15 @@ export default function DrivePage() {
   const [selectionBusy, setSelectionBusy] = useState(false);
   const [view, setView] = useState<'icons' | 'list'>('icons');
   const [showAll, setShowAll] = useState(false);
+  // L'indice ha migliaia di file: il server ne manda una pagina per volta.
+  const [page, setPage] = useState(1);
+  // Filtri correnti per le richieste lanciate fuori dal render (azioni, Aggiorna).
+  const filtersRef = useRef({ folder: '', search: '', showAll: false, page: 1 });
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failedPollsRef = useRef(0);
+  // Numero dell'ultima richiesta partita: una risposta arrivata in ritardo non
+  // deve sovrascrivere i file del filtro scelto dopo.
+  const requestIdRef = useRef(0);
   const tokenRef = useRef<{ token: string; expiresAt: number } | null>(null);
 
   // Token in memoria, aggiornato da onAuthStateChange. Una getSession() per
@@ -167,6 +174,7 @@ export default function DrivePage() {
 
   const load = useCallback(
     async (silent = false) => {
+      const requestId = ++requestIdRef.current;
       if (!silent) {
         setLoading(true);
         setError('');
@@ -176,6 +184,7 @@ export default function DrivePage() {
           // Solo numeri e stato: gli asset restano quelli in pagina, quindi le
           // anteprime non ricevono URL firmati nuovi e il browser non le riscarica.
           const status = (await (await request('/api/drive/status')).json()) as DriveStatusPayload;
+          if (requestId !== requestIdRef.current) return;
           // Un solo controllo fallito non spegne l'agente in pagina: serve il secondo di fila.
           if (status.agent.reachable) failedPollsRef.current = 0;
           else failedPollsRef.current += 1;
@@ -197,20 +206,40 @@ export default function DrivePage() {
           return;
         }
 
-        const payload = (await (await request('/api/drive')).json()) as DriveIndexPayload;
+        const current = filtersRef.current;
+        const params = new URLSearchParams();
+        if (current.folder) params.set('folder', current.folder);
+        if (current.search.trim()) params.set('q', current.search.trim());
+        if (current.showAll) params.set('all', '1');
+        params.set('page', String(current.page));
+
+        const payload = (await (
+          await request(`/api/drive?${params.toString()}`)
+        ).json()) as DriveIndexPayload;
+        // Nel frattempo è partita una richiesta più nuova: questa risposta è vecchia.
+        if (requestId !== requestIdRef.current) return;
+
+        // Se i file sono diminuiti l'ultima pagina può sparire: si torna indietro.
+        const lastPage = Math.max(1, Math.ceil(payload.filtered / Math.max(1, payload.pageSize)));
+        if (current.page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+
         setData(payload);
         setBaselineAssets(payload.totals.assets);
       } catch (loadError) {
         // Un aggiornamento silenzioso non cancella dati o errori visibili: ci pensa
-        // il prossimo Aggiorna a mostrare cosa non va.
-        if (silent) return;
+        // il prossimo Aggiorna a mostrare cosa non va. Lo stesso vale per una
+        // richiesta vecchia: l'errore non deve coprire la griglia aggiornata.
+        if (silent || requestId !== requestIdRef.current) return;
         setData(null);
         setBaselineAssets(null);
         setError(
           loadError instanceof Error ? loadError.message : 'Indice del drive non disponibile.',
         );
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent && requestId === requestIdRef.current) setLoading(false);
       }
     },
     [request],
@@ -268,11 +297,14 @@ export default function DrivePage() {
     return () => document.removeEventListener('click', handle);
   }, [folderMenu]);
 
+  // Cartella, ricerca, "Tutti i file" e pagina cambiano la richiesta al server:
+  // un breve ritardo evita una chiamata per ogni lettera digitata.
   useEffect(() => {
+    filtersRef.current = { folder, search, showAll, page };
     if (!access) return;
-    const timer = setTimeout(() => void load(), 150);
+    const timer = setTimeout(() => void load(), 250);
     return () => clearTimeout(timer);
-  }, [access, load]);
+  }, [access, load, folder, search, showAll, page]);
 
   // Spazio e file cambiano anche senza di noi: si rileggono senza svuotare la griglia.
   // Senza indice in pagina non c'è nulla da aggiornare in modo silenzioso.
@@ -626,6 +658,7 @@ export default function DrivePage() {
     setShowAll(false);
     setFolder(path);
     setUploadFolder(path);
+    setPage(1);
   }, []);
 
   // Sottocartelle dirette della cartella aperta, come nel Finder. Le intermedie
@@ -651,24 +684,15 @@ export default function DrivePage() {
     return parts.map((name, index) => ({ name, path: parts.slice(0, index + 1).join('/') }));
   }, [folder]);
 
-  // Ricerca e "Tutti i file" guardano tutto l'indice (dentro la cartella aperta);
-  // altrimenti si vedono solo i file direttamente contenuti, come nel Finder.
-  const files = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return assets.filter((asset) => {
-      if (term) {
-        const inside =
-          !folder || asset.folderPath === folder || asset.folderPath.startsWith(`${folder}/`);
-        if (!inside) return false;
-        return [asset.name, asset.relPath, ...asset.tags.map((tag) => tag.name)]
-          .join(' ')
-          .toLowerCase()
-          .includes(term);
-      }
-      if (showAll) return true;
-      return asset.folderPath === folder;
-    });
-  }, [assets, folder, search, showAll]);
+  // Filtro, ricerca e paginazione li fa il server: qui ci sono già i file da
+  // mostrare, quindi la griglia non cresce oltre una pagina.
+  const files = assets;
+
+  const filtered = data?.filtered ?? files.length;
+  const pageSize = data?.pageSize ?? 120;
+  const totalPages = Math.max(1, Math.ceil(filtered / pageSize));
+  const firstShown = filtered === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastShown = Math.min(filtered, (page - 1) * pageSize + files.length);
 
   const shownFolders = searching || showAll ? [] : childFolders;
   const title = showAll ? 'Tutti i file' : (breadcrumb[breadcrumb.length - 1]?.name ?? 'Drive');
@@ -1144,7 +1168,10 @@ export default function DrivePage() {
                   />
                   <input
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
                     placeholder="Cerca"
                     aria-label="Cerca per nome, percorso o tag"
                     className="h-8 w-full rounded-lg border border-zinc-700/60 bg-zinc-950/60 pl-8 pr-3 text-sm text-white placeholder:text-zinc-500 outline-none transition-colors focus:border-[#ff914d]/50"
@@ -1162,6 +1189,7 @@ export default function DrivePage() {
                     type="button"
                     onClick={() => {
                       openFolder('');
+                      setPage(1);
                       setShowAll(true);
                     }}
                     className={`${SIDE} ${showAll ? SIDE_ON : SIDE_OFF}`}
@@ -1208,7 +1236,7 @@ export default function DrivePage() {
                   {shownFolders.length === 0 && files.length === 0 ? (
                     <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 text-center text-sm text-zinc-400">
                       <FolderIcon className="h-20 w-20 opacity-40" />
-                      {assets.length === 0 ? (
+                      {data.totals.assets === 0 ? (
                         <>
                           <p className="font-semibold text-zinc-200">Nessun file nell’indice.</p>
                           <p className="max-w-md">
@@ -1448,12 +1476,40 @@ export default function DrivePage() {
 
               {/* Barra di stato */}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-zinc-800/80 bg-zinc-900/70 px-4 py-2 text-[11px] text-zinc-500">
-                <p className="tabular-nums">
-                  {shownFolders.length + files.length}{' '}
-                  {shownFolders.length + files.length === 1 ? 'elemento' : 'elementi'}
-                  {selectionMode && selected.length > 0 ? ` · ${selected.length} selezionati` : ''}
-                  {assets.length < data.totals.assets ? ` · mostrati i primi ${assets.length} file` : ''}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="tabular-nums">
+                    {shownFolders.length + files.length}{' '}
+                    {shownFolders.length + files.length === 1 ? 'elemento' : 'elementi'}
+                    {selectionMode && selected.length > 0 ? ` · ${selected.length} selezionati` : ''}
+                  </p>
+                  {filtered > pageSize && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPage((value) => Math.max(1, value - 1))}
+                        disabled={page <= 1 || loading}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40"
+                        aria-label="Pagina precedente"
+                        title="Pagina precedente"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      <span className="tabular-nums">
+                        {firstShown}–{lastShown} di {filtered}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+                        disabled={page >= totalPages || loading}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40"
+                        aria-label="Pagina successiva"
+                        title="Pagina successiva"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <p className="tabular-nums">
                   {data.totals.assets} file · {formatDriveBytes(data.totals.bytes)} · {folders.length}{' '}
                   cartelle ·{' '}
