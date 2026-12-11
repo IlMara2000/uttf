@@ -73,10 +73,12 @@ function driveFolderParam(value: string | null) {
 }
 
 /** Il testo finisce dentro un filtro PostgREST (`or`, `ilike`): i caratteri che
- * ne cambiano la sintassi si tolgono invece di provare a isolarli. */
+ * ne cambiano la sintassi si tolgono invece di provare a isolarli. Il trattino
+ * basso resta: è nei nomi veri (`IMG_6198.mov`) e per `like` vale come un solo
+ * carattere qualsiasi, quindi la ricerca trova anche i nomi con un altro segno. */
 function driveSearchTerm(value: string | null) {
   return (value ?? '')
-    .replace(/[*%_(),"\\]/g, ' ')
+    .replace(/[*%(),"\\]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_SEARCH_LENGTH);
