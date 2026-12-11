@@ -387,7 +387,12 @@ export default function PrivacyPage() {
             Il consenso al trattamento dei dati raccolti direttamente dal minore tramite i
             servizi della società dell&rsquo;informazione è valido a partire dai 14 anni (art. 8
             GDPR e art. 2-quinquies del D.Lgs. 196/2003). Sotto i 14 anni il trattamento è
-            consentito solo con il consenso di chi esercita la responsabilità genitoriale. La
+            consentito solo con il consenso di chi esercita la responsabilità genitoriale. Per il
+            passaporto digitale la registrazione online chiede di confermare di avere almeno 14
+            anni e registra la data della conferma, come per l&rsquo;accettazione
+            dell&rsquo;informativa; sotto i 14 anni la registrazione online non è disponibile e il
+            passaporto si attiva scrivendo al titolare, che raccoglie il consenso di chi esercita
+            la responsabilità genitoriale. La
             soglia dei 18 anni serve invece a distinguere la richiesta di partecipazione
             presentata dall&rsquo;adulto da quella presentata dal genitore o tutore: non è una
             soglia di consenso digitale.
