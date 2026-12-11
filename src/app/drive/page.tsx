@@ -91,13 +91,30 @@ async function requestDirectUploadUrl(token: string, name: string, folder: strin
   }
 }
 
+/** Cartella, ricerca, "Tutti i file" e pagina letti dall'indirizzo del browser. */
+function filtersFromAddress() {
+  if (typeof window === 'undefined') return { folder: '', search: '', showAll: false, page: 1 };
+  const params = new URLSearchParams(window.location.search);
+  const page = Number.parseInt(params.get('page') ?? '1', 10);
+  return {
+    folder: params.get('folder')?.trim() ?? '',
+    search: params.get('q') ?? '',
+    showAll: params.get('all') === '1',
+    page: Number.isFinite(page) && page > 0 ? page : 1,
+  };
+}
+
 export default function DrivePage() {
+  // Un link condiviso o un ricaricamento riaprono lo stesso elenco: lo stato
+  // iniziale arriva dall'indirizzo. In server rendering non c'è URL e restano
+  // i valori vuoti, che sono anche quelli mostrati prima dell'accesso.
+  const [initialFilters] = useState(filtersFromAddress);
   const [access, setAccess] = useState(false);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadFolder, setUploadFolder] = useState('');
+  const [uploadFolder, setUploadFolder] = useState(initialFilters.folder);
   const [uploadStatus, setUploadStatus] = useState('');
   const [busyAsset, setBusyAsset] = useState<string | null>(null);
   const [data, setData] = useState<DriveIndexPayload | null>(null);
@@ -105,8 +122,8 @@ export default function DrivePage() {
   // quanti ne sono comparsi dopo, senza contare il tetto dei 500 caricati.
   const [baselineAssets, setBaselineAssets] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [folder, setFolder] = useState('');
+  const [search, setSearch] = useState(initialFilters.search);
+  const [folder, setFolder] = useState(initialFilters.folder);
   const [folderMenu, setFolderMenu] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState<string | null>(null);
   // Selezione multipla: si apre tenendo premuto su una scheda (o col pulsante
@@ -116,9 +133,9 @@ export default function DrivePage() {
   const [moveTargetOpen, setMoveTargetOpen] = useState(false);
   const [selectionBusy, setSelectionBusy] = useState(false);
   const [view, setView] = useState<'icons' | 'list'>('icons');
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(initialFilters.showAll);
   // L'indice ha migliaia di file: il server ne manda una pagina per volta.
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialFilters.page);
   // Filtri correnti per le richieste lanciate fuori dal render (azioni, Aggiorna).
   const filtersRef = useRef({ folder: '', search: '', showAll: false, page: 1 });
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -301,6 +318,20 @@ export default function DrivePage() {
     document.addEventListener('click', handle);
     return () => document.removeEventListener('click', handle);
   }, [folderMenu]);
+
+  // Ogni cambio di filtro o pagina si riscrive nell'indirizzo, senza ricaricare
+  // la pagina e senza aggiungere voci alla cronologia.
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (folder) params.set('folder', folder);
+    if (search.trim()) params.set('q', search.trim());
+    if (showAll) params.set('all', '1');
+    if (page > 1) params.set('page', String(page));
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ''}`;
+    if (next === `${window.location.pathname}${window.location.search}`) return;
+    window.history.replaceState(null, '', next);
+  }, [folder, page, search, showAll]);
 
   // Cartella, ricerca, "Tutti i file" e pagina cambiano la richiesta al server:
   // un breve ritardo evita una chiamata per ogni lettera digitata.
