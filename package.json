@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
+    "compress-assets": "node scripts/compress-assets.mjs",
     "test:nota-lobby": "node scripts/check-call-note-status.mjs",
     "test:e2e-passport": "node scripts/e2e-passport.mjs"
   },
@@ -39,6 +40,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
