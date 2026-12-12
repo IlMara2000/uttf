@@ -10,7 +10,9 @@
  *   quindi lo lasciamo passare senza toccarlo.
  * - video: ricodificati nel browser con MediaRecorder se sono brevi. Un video
  *   lungo richiederebbe minuti di CPU e batteria sul telefono, quindi resta
- *   com'è.
+ *   com'è. Se l'originale ha audio, il compresso si accetta solo se l'audio
+ *   c'è ancora; se l'originale non ha traccia audio, il compresso si accetta
+ *   lo stesso, senza traccia audio.
  * - tutti gli altri file: passano senza modifiche.
  *
  * Se qualcosa non è disponibile o fallisce, torna il file originale: un
@@ -176,24 +178,25 @@ async function compressVideo(input: Blob): Promise<Blob | null> {
     const context = canvas.getContext('2d');
     if (!context) return null;
 
+    if (typeof AudioContext === 'undefined') return null;
+    audioContext = new AudioContext();
+
+    // Picco audio del file di partenza: dice se c'è audio da perdere.
+    // `null` vuol dire che non si decodifica, cioè di solito un file senza
+    // traccia audio: in quel caso lo decidiamo dopo la riproduzione, leggendo
+    // le tracce del media element.
+    const inputPeak = await audioPeak(input, audioContext);
+    const expectAudio = inputPeak === null || inputPeak >= MIN_AUDIO_PEAK;
+
     const stream = canvas.captureStream(30);
-    // L'audio del video non arriva dal canvas: lo prendiamo dai WebAudio e lo
-    // aggiungiamo alla traccia. Senza audio il video compresso resta muto, che
-    // è peggio del file originale.
-    if (typeof AudioContext !== 'undefined') {
-      audioContext = new AudioContext();
+    if (expectAudio) {
+      // L'audio del video non arriva dal canvas: lo prendiamo dai WebAudio e lo
+      // aggiungiamo alla traccia.
       const source = audioContext.createMediaElementSource(video);
       const destination = audioContext.createMediaStreamDestination();
       source.connect(destination);
       destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
-    } else {
-      return null;
     }
-
-    // Picco audio del file di partenza: serve per capire se c'è audio da
-    // perdere. Se non si riesce a leggere, il video resta originale.
-    const inputPeak = await audioPeak(input, audioContext);
-    if (inputPeak === null) return null;
 
     const chunks: BlobPart[] = [];
     recorder = new MediaRecorder(stream, {
@@ -240,12 +243,9 @@ async function compressVideo(input: Blob): Promise<Blob | null> {
     const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
     if (blob.size === 0) return null;
 
-    // Sorgente muta: non c'è audio da perdere.
-    if (inputPeak < MIN_AUDIO_PEAK) return blob;
-    // Con audio nella sorgente, il risultato si accetta solo se l'audio è
-    // ancora dentro. Altrimenti torna l'originale: meglio pesante che muto.
-    const outputPeak = await audioPeak(blob, audioContext);
-    return outputPeak !== null && outputPeak >= MIN_AUDIO_PEAK ? blob : null;
+    // Con audio nella sorgente il risultato si accetta solo se l'audio è
+    // ancora dentro; senza traccia audio si accetta un video muto.
+    return (await audioSurvived(inputPeak, video, blob, audioContext)) ? blob : null;
   } finally {
     if (watchdog) clearTimeout(watchdog);
     if (recorder?.state === 'recording') recorder.stop();
@@ -254,6 +254,41 @@ async function compressVideo(input: Blob): Promise<Blob | null> {
     URL.revokeObjectURL(url);
     await audioContext?.close().catch(() => {});
   }
+}
+
+/**
+ * Decide se il video compresso si può tenere, guardando l'audio del file di
+ * partenza e quello del risultato.
+ */
+async function audioSurvived(
+  inputPeak: number | null,
+  video: HTMLVideoElement,
+  blob: Blob,
+  context: AudioContext,
+): Promise<boolean> {
+  // Traccia presente ma muta: non c'è audio da perdere.
+  if (inputPeak !== null && inputPeak < MIN_AUDIO_PEAK) return true;
+  const outputPeak = await audioPeak(blob, context);
+  if (outputPeak !== null && outputPeak >= MIN_AUDIO_PEAK) return true;
+  // L'audio di partenza non si decodifica: se il media element dice che il
+  // file non ha tracce audio, il risultato muto va bene. Se non si può
+  // sapere, teniamo l'originale.
+  return inputPeak === null && detectAudioTracks(video) === false;
+}
+
+/** Traccia audio nel media element: `null` se il browser non lo dice. */
+function detectAudioTracks(video: HTMLVideoElement): boolean | null {
+  const probe = video as HTMLVideoElement & {
+    audioTracks?: { length: number };
+    mozHasAudio?: boolean;
+    webkitAudioDecodedByteCount?: number;
+  };
+  if (probe.audioTracks) return probe.audioTracks.length > 0;
+  if (typeof probe.mozHasAudio === 'boolean') return probe.mozHasAudio;
+  if (typeof probe.webkitAudioDecodedByteCount === 'number') {
+    return probe.webkitAudioDecodedByteCount > 0;
+  }
+  return null;
 }
 
 /**
