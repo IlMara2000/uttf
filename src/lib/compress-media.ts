@@ -183,10 +183,11 @@ async function compressVideo(input: Blob): Promise<Blob | null> {
 
     // Picco audio del file di partenza: dice se c'è audio da perdere.
     // `null` vuol dire che non si decodifica, cioè di solito un file senza
-    // traccia audio: in quel caso lo decidiamo dopo la riproduzione, leggendo
-    // le tracce del media element.
+    // traccia audio: in quel caso registriamo senza audio, così il risultato
+    // non porta una traccia vuota. Se poi le tracce del media element dicono
+    // che l'audio c'era, `audioSurvived` rifiuta il compresso.
     const inputPeak = await audioPeak(input, audioContext);
-    const expectAudio = inputPeak === null || inputPeak >= MIN_AUDIO_PEAK;
+    const expectAudio = inputPeak !== null && inputPeak >= MIN_AUDIO_PEAK;
 
     const stream = canvas.captureStream(30);
     if (expectAudio) {
@@ -196,6 +197,10 @@ async function compressVideo(input: Blob): Promise<Blob | null> {
       const destination = audioContext.createMediaStreamDestination();
       source.connect(destination);
       destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+    } else {
+      // Nessun grafo audio: zittiamo l'elemento, altrimenti l'audio (quando c'è
+      // ma non si decodifica) uscirebbe dalle casse.
+      video.muted = true;
     }
 
     const chunks: BlobPart[] = [];
