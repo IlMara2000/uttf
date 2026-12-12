@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { optimizeUpload } from '@/lib/optimize-upload';
+import { extensionFor, prepareUpload } from '@/lib/compress-media';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { HomePhoto } from '@/lib/home-photo';
 
@@ -60,9 +60,8 @@ export default function EditableHeroPhoto({ initialPhoto }: { initialPhoto: Home
       const { supabase } = await import('@/lib/supabase');
       let url = uploadCache.current?.file === file ? uploadCache.current.url : '';
       if (!url) {
-        const optimized = await optimizeUpload(file);
-        const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[optimized.type];
-        const path = `home/${crypto.randomUUID()}.${extension}`;
+        const optimized = await prepareUpload(file, 'hero');
+        const path = `home/${crypto.randomUUID()}.${extensionFor(optimized)}`;
         const { error } = await supabase.storage.from('site-photos').upload(path, optimized, { contentType: optimized.type });
         if (error) throw error;
         url = supabase.storage.from('site-photos').getPublicUrl(path).data.publicUrl;

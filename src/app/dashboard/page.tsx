@@ -331,8 +331,8 @@ export default function Dashboard() {
 
     setUploading(true);
     try {
-      const { optimizeUpload } = await import('@/lib/optimize-upload');
-      const uploadFile = await optimizeUpload(file);
+      const { prepareUpload } = await import('@/lib/compress-media');
+      const uploadFile = await prepareUpload(file, 'gallery');
       const fileName = `${Date.now()}_${uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '-')}`;
       const { error: upErr } = await supabase.storage
         .from('factory-assets')

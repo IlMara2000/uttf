@@ -11,7 +11,7 @@ import {
   configError,
   defaultConfig,
 } from "@/lib/registrations/model";
-import { optimizeUpload } from "@/lib/optimize-upload";
+import { extensionFor, prepareUpload } from "@/lib/compress-media";
 import { isOptimizableImage } from "@/lib/storage-media";
 import {
   Dialog,
@@ -167,13 +167,8 @@ export default function LabCards({
     try {
       const { supabase } = await import("@/lib/supabase");
       for (const original of selected) {
-        const file = await optimizeUpload(original);
-        const extension = {
-          "image/jpeg": "jpg",
-          "image/png": "png",
-          "image/webp": "webp",
-        }[file.type];
-        const path = `${draft.slug}/${crypto.randomUUID()}.${extension}`;
+        const file = await prepareUpload(original, "gallery");
+        const path = `${draft.slug}/${crypto.randomUUID()}.${extensionFor(file)}`;
         const { error } = await supabase.storage
           .from("lab-photos")
           .upload(path, file, { contentType: file.type });
