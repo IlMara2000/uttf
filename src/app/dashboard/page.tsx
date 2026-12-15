@@ -29,6 +29,7 @@ import {
   Video,
   Link2,
   QrCode,
+  Megaphone,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -477,6 +478,14 @@ export default function Dashboard() {
       inPage: true,
     },
     {
+      key: 'applausometro',
+      title: 'Applausometro',
+      subtitle: 'Sfide e classifica applausi',
+      icon: <Megaphone size={18} />,
+      action: () => router.push('/dashboard/applausometro'),
+      inPage: false,
+    },
+    {
       key: 'video',
       title: 'VideoCall',
       subtitle: 'Chiama lo staff in browser',
@@ -493,6 +502,7 @@ export default function Dashboard() {
     { href: '/drive', label: 'Drive', hint: 'Foto e video', icon: <HardDrive size={16} /> },
     { href: '/videochiamate', label: 'VideoCall', hint: 'Chiama lo staff', icon: <Video size={16} /> },
     { href: '/dashboard/iscrizioni', label: 'Risposte lab', hint: 'Iscrizioni', icon: <FileText size={16} /> },
+    { href: '/dashboard/applausometro', label: 'Applausometro', hint: 'Sfide e applausi', icon: <Megaphone size={16} /> },
     { href: '/bio', label: 'Link in bio', hint: 'Canali e link', icon: <Link2 size={16} /> },
   ];
   
