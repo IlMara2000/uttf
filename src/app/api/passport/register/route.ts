@@ -4,12 +4,11 @@ import {
   errorResponse,
   fail,
   failWith,
-  missingColumn,
   ok,
   rateTake,
   sameOrigin,
-  warnMissingColumn,
 } from "@/lib/passport/api";
+import { withAgeConfirmedAt } from "@/lib/passport/age-column";
 import { loadPassport } from "@/lib/passport/data";
 import { usernameSuggestions, validateRegistration } from "@/lib/passport/model";
 import { sendPassportWelcome } from "@/lib/passport/email";
@@ -107,19 +106,17 @@ export async function POST(request: NextRequest) {
       business_data_consent: input.businessData,
       signup_event_id: signupEventId,
     };
-    let { data: created, error } = await client
-      .from("passport_users")
-      .insert({ ...payload, age_confirmed_at: now })
-      .select("id")
-      .single();
     // Finché la migrazione non è applicata la colonna manca: la registrazione
     // non deve fallire per questo.
-    if (missingColumn(error, "age_confirmed_at")) {
-      warnMissingColumn("age_confirmed_at");
-      const retry = await client.from("passport_users").insert(payload).select("id").single();
-      created = retry.data;
-      error = retry.error;
-    }
+    const { data: created, error } = await withAgeConfirmedAt<{ id: string }>(
+      () =>
+        client
+          .from("passport_users")
+          .insert({ ...payload, age_confirmed_at: now })
+          .select("id")
+          .single(),
+      () => client.from("passport_users").insert(payload).select("id").single(),
+    );
     if (error || !created) {
       if (error?.code === "23505") {
         return failWith(
