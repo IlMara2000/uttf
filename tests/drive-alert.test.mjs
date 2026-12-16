@@ -158,6 +158,7 @@ function statusModule(send, options = {}) {
   const confirms = [];
   const claims = [];
   const remembered = [];
+  const saved = [];
   const agentUrl = options.agentUrl ?? 'http://127.0.0.1:7777';
   const api = load(
     'src/lib/drive-status.ts',
@@ -176,6 +177,8 @@ function statusModule(send, options = {}) {
         confirmDriveAlert: async (key, result) => confirms.push({ key, ...result }),
         readLastAgentUrl: async () => options.lastUrl ?? null,
         rememberAgentUrl: async url => remembered.push(url),
+        readStoredAgentState: async () => options.stored ?? null,
+        saveStoredAgentState: async (url, health) => saved.push({ url, health }),
       },
       '@/lib/email/server': {
         sendAgentUnreachableEmail: send,
@@ -187,7 +190,7 @@ function statusModule(send, options = {}) {
     },
     { process, Promise, Date },
   );
-  return { api, confirms, claims, remembered };
+  return { api, confirms, claims, remembered, saved };
 }
 
 test('Drive alert: il cron aspetta la fine dell’email prima di rispondere', async () => {
@@ -302,8 +305,8 @@ test('Drive alert: nessun URL registrato, l’allarme non viene filtrato', async
 
 /** L'URL che risponde viene ricordato: è il termine di confronto del prossimo
  * guasto. */
-test('Drive alert: un contatto riuscito ricorda l’URL dell’agente', async () => {
-  const { api, remembered } = statusModule(async () => ({ sent: true }), {
+test('Drive alert: un contatto riuscito ricorda l’URL dell’agente e lo stato', async () => {
+  const { api, remembered, saved } = statusModule(async () => ({ sent: true }), {
     agentUrl: 'https://risponde.example',
     fetchAgent: async () => ({
       ok: true,
@@ -316,4 +319,50 @@ test('Drive alert: un contatto riuscito ricorda l’URL dell’agente', async ()
 
   assert.equal(status.reachable, true);
   assert.deepEqual(remembered, ['https://risponde.example']);
+  assert.deepEqual(
+    saved.map(entry => entry.url),
+    ['https://risponde.example'],
+  );
+  assert.equal(saved[0].health.files, 2);
+});
+
+/** Istanza nuova: lo stato salvato risponde subito, il tunnel non è nel giro. */
+test('Drive alert: lo stato salvato risponde senza chiamare l’agente', async () => {
+  const { api } = statusModule(async () => ({ sent: true }), {
+    agentUrl: 'https://risponde.example',
+    stored: {
+      url: 'https://risponde.example',
+      health: {
+        files: 7,
+        bytes: 70,
+        root: '/disco',
+        disk: { free: 1, total: 2 },
+        mirror: null,
+      },
+      fetchedAt: new Date().toISOString(),
+    },
+    fetchAgent: async () => null,
+  });
+
+  const status = await api.readAgentStatus();
+
+  assert.equal(status.reachable, true);
+  assert.equal(status.files, 7);
+});
+
+/** Stato vecchio o di un altro tunnel: si richiama l'agente. */
+test('Drive alert: lo stato salvato di un altro URL non viene usato', async () => {
+  const { api } = statusModule(async () => ({ sent: true }), {
+    agentUrl: 'https://nuovo.example',
+    stored: {
+      url: 'https://vecchio.example',
+      health: { files: 7 },
+      fetchedAt: new Date().toISOString(),
+    },
+    fetchAgent: async () => null,
+  });
+
+  const status = await api.readAgentStatus();
+
+  assert.equal(status.reachable, false);
 });

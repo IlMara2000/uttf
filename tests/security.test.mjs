@@ -94,3 +94,33 @@ test('Publication images resolve to a public media path and private folders neve
   assert.equal(isOptimizableImage('/api/publications/media/photo.jpg'), true);
   assert.equal(isOptimizableImage('https://example.supabase.co/storage/v1/object/sign/factory-assets/publications/photo.jpg?token=x'), false);
 });
+
+test('Groq resta lato server: nessuna chiave pubblica e SDK solo in route/moduli server', () => {
+  // Nome costruito a pezzi: il test stesso non deve contenere la variabile pubblica.
+  const publicGroqKey = 'NEXT_PUBLIC_' + 'GROQ_API_KEY';
+  const root = new URL('../', import.meta.url);
+  const files = [];
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const child = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
+      if (entry.isDirectory()) walk(child);
+      else if (/\.(?:ts|tsx|js|jsx|mjs)$/.test(entry.name)) files.push(child);
+    }
+  };
+  walk(new URL('src/', root));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const code = fs.readFileSync(file, 'utf8');
+    assert.ok(!code.includes(publicGroqKey), file.pathname + ': chiave Groq con prefisso pubblico');
+    if (code.includes("from 'groq-sdk'")) {
+      assert.match(
+        file.pathname,
+        /(?:\/src\/app\/api\/|\/src\/lib\/recordings\/server\.ts$)/,
+        file.pathname + ': groq-sdk importato fuori dal server',
+      );
+    }
+  }
+  const envExample = fs.readFileSync(new URL('.env.example', root), 'utf8');
+  assert.ok(!envExample.includes(publicGroqKey), '.env.example: chiave Groq con prefisso pubblico');
+  assert.match(envExample, /^GROQ_API_KEY=/m, '.env.example: manca GROQ_API_KEY lato server');
+});

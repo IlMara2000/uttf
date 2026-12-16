@@ -1,0 +1,697 @@
+/* Stili isolati dell’Applausometro: ogni selettore usa il prefisso applausometro. */
+.applausometro-root {
+  --applausometro-bg: #161616;
+  --applausometro-panel: #1d1d1d;
+  --applausometro-panel-2: #232323;
+  --applausometro-border: #3a3a3a;
+  --applausometro-text: #f4f4f4;
+  --applausometro-muted: #b9b9b9;
+  --applausometro-accent: #ff914d;
+  --applausometro-accent-soft: rgba(255, 145, 77, 0.14);
+  --applausometro-peak: #ffd166;
+  --applausometro-good: #55d6a3;
+  --applausometro-bad: #ff8a8a;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  color: var(--applausometro-text);
+  font-family: var(--font-sans), sans-serif;
+  color-scheme: dark;
+}
+.applausometro-root *,
+.applausometro-root *::before,
+.applausometro-root *::after {
+  box-sizing: border-box;
+}
+.applausometro-root .applausometro-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-toolbar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--applausometro-muted);
+}
+.applausometro-root .applausometro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--applausometro-border);
+  border-radius: 999px;
+  background: var(--applausometro-panel-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--applausometro-muted);
+  white-space: nowrap;
+}
+.applausometro-root .applausometro-pill--demo {
+  border-color: rgba(255, 209, 102, 0.5);
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--applausometro-peak);
+}
+.applausometro-root .applausometro-pill--live {
+  border-color: rgba(255, 145, 77, 0.55);
+  background: var(--applausometro-accent-soft);
+  color: var(--applausometro-accent);
+}
+.applausometro-root .applausometro-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--applausometro-border);
+  border-radius: 10px;
+  background: var(--applausometro-panel-2);
+  color: var(--applausometro-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    opacity 140ms ease-out;
+}
+.applausometro-root .applausometro-btn:hover:not(:disabled) {
+  border-color: #5b5b5b;
+  background: #2d2d2d;
+}
+.applausometro-root .applausometro-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.applausometro-root .applausometro-btn--primary {
+  border-color: var(--applausometro-accent);
+  background: var(--applausometro-accent);
+  color: #1a1208;
+}
+.applausometro-root .applausometro-btn--primary:hover:not(:disabled) {
+  border-color: #ffa76d;
+  background: #ffa76d;
+}
+.applausometro-root .applausometro-btn--danger {
+  border-color: rgba(255, 138, 138, 0.45);
+  background: rgba(255, 138, 138, 0.1);
+  color: #ffc2c2;
+}
+.applausometro-root .applausometro-btn--danger:hover:not(:disabled) {
+  border-color: rgba(255, 138, 138, 0.7);
+  background: rgba(255, 138, 138, 0.18);
+}
+.applausometro-root .applausometro-btn--small {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.applausometro-root .applausometro-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.applausometro-root .applausometro-stage,
+.applausometro-root .applausometro-panel {
+  min-width: 0;
+  border: 1px solid var(--applausometro-border);
+  border-radius: 16px;
+  background: var(--applausometro-panel);
+  padding: 18px;
+}
+.applausometro-root .applausometro-stage {
+  display: grid;
+  gap: 14px;
+}
+.applausometro-root .applausometro-session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-session-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.applausometro-root .applausometro-countdown {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--applausometro-accent);
+  white-space: nowrap;
+}
+.applausometro-root .applausometro-progress {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2e2e2e;
+}
+.applausometro-root .applausometro-progress > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff914d, #ffd166);
+  transition: width 100ms linear;
+}
+.applausometro-root .applausometro-gauge-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.applausometro-root .applausometro-gauge {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  overflow: visible;
+}
+.applausometro-root .applausometro-gauge-track {
+  fill: none;
+  stroke: #303030;
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+.applausometro-root .applausometro-gauge-value-arc {
+  fill: none;
+  stroke: url(#applausometro-gauge-gradient);
+  stroke-width: 15;
+  stroke-linecap: round;
+  transition: stroke-dasharray 90ms linear;
+}
+.applausometro-root .applausometro-gauge-tick {
+  stroke: #6a6a6a;
+  stroke-width: 1.5;
+}
+.applausometro-root .applausometro-gauge-tick--major {
+  stroke: #a5a5a5;
+  stroke-width: 2.5;
+}
+.applausometro-root .applausometro-gauge-tick-label {
+  fill: #9a9a9a;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 9px;
+}
+.applausometro-root .applausometro-gauge-needle {
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition:
+    x2 70ms linear,
+    y2 70ms linear;
+}
+.applausometro-root .applausometro-gauge-hub {
+  fill: var(--applausometro-accent);
+  stroke: #1a1208;
+  stroke-width: 2;
+}
+.applausometro-root .applausometro-gauge-peak {
+  stroke: var(--applausometro-peak);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.applausometro-root .applausometro-gauge-value {
+  fill: #ffffff;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 42px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.applausometro-root .applausometro-gauge-caption {
+  fill: #aaaaaa;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+.applausometro-root .applausometro-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-readout {
+  min-width: 0;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #181818;
+  padding: 10px 12px;
+}
+.applausometro-root .applausometro-readout-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--applausometro-muted);
+}
+.applausometro-root .applausometro-readout-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(15px, 2.2vw, 21px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.applausometro-root .applausometro-readout--peak .applausometro-readout-value {
+  color: var(--applausometro-peak);
+}
+.applausometro-root .applausometro-graph-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+.applausometro-root .applausometro-graph-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--applausometro-muted);
+}
+.applausometro-root .applausometro-graph-hint {
+  font-size: 11px;
+  color: #8f8f8f;
+}
+.applausometro-root .applausometro-graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 120;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #141414;
+}
+.applausometro-root .applausometro-graph-grid {
+  stroke: #2c2c2c;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.applausometro-root .applausometro-graph-area {
+  fill: rgba(255, 145, 77, 0.14);
+}
+.applausometro-root .applausometro-graph-line {
+  fill: none;
+  stroke: var(--applausometro-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.applausometro-root .applausometro-graph-empty {
+  fill: #888888;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 12px;
+}
+.applausometro-root .applausometro-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-panel {
+  display: grid;
+  gap: 14px;
+}
+.applausometro-root .applausometro-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--applausometro-accent);
+}
+.applausometro-root .applausometro-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-field-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--applausometro-muted);
+}
+.applausometro-root .applausometro-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #4a4a4a;
+  border-radius: 10px;
+  background: #121212;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.applausometro-root .applausometro-input:focus-visible {
+  border-color: var(--applausometro-accent);
+  outline: 2px solid var(--applausometro-accent);
+  outline-offset: 2px;
+}
+.applausometro-root .applausometro-input:disabled {
+  opacity: 0.55;
+}
+.applausometro-root .applausometro-durations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-duration {
+  min-height: 40px;
+  padding: 6px 4px;
+  border: 1px solid #464646;
+  border-radius: 10px;
+  background: #151515;
+  color: var(--applausometro-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.applausometro-root .applausometro-duration[aria-pressed="true"] {
+  border-color: var(--applausometro-accent);
+  background: var(--applausometro-accent);
+  color: #1a1208;
+}
+.applausometro-root .applausometro-duration:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.applausometro-root .applausometro-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #3d3d3d;
+  border-radius: 12px;
+  background: #181818;
+  cursor: pointer;
+}
+.applausometro-root .applausometro-switch-text {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.applausometro-root .applausometro-switch-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #9a9a9a;
+}
+.applausometro-root .applausometro-switch input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--applausometro-accent);
+}
+.applausometro-root .applausometro-calibration {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-range {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--applausometro-accent);
+}
+.applausometro-root .applausometro-calibration-value {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--applausometro-accent);
+  white-space: nowrap;
+}
+.applausometro-root .applausometro-field-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #989898;
+}
+.applausometro-root .applausometro-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-error,
+.applausometro-root .applausometro-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.applausometro-root .applausometro-error {
+  border: 1px solid rgba(255, 138, 138, 0.5);
+  background: rgba(255, 138, 138, 0.12);
+  color: #ffc9c9;
+}
+.applausometro-root .applausometro-notice {
+  border: 1px solid rgba(85, 214, 163, 0.45);
+  background: rgba(85, 214, 163, 0.1);
+  color: #a7f0d3;
+}
+.applausometro-root .applausometro-ranking-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 145, 77, 0.5);
+  border-radius: 999px;
+  background: var(--applausometro-accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--applausometro-accent);
+  white-space: nowrap;
+}
+.applausometro-root .applausometro-ranking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.applausometro-root .applausometro-ranking {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.applausometro-root .applausometro-ranking-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #353535;
+  border-radius: 12px;
+  background: #181818;
+}
+.applausometro-root .applausometro-ranking-item--record {
+  border-color: rgba(255, 145, 77, 0.65);
+  background: rgba(255, 145, 77, 0.09);
+}
+.applausometro-root .applausometro-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #2a2a2a;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--applausometro-muted);
+}
+.applausometro-root .applausometro-ranking-item--record .applausometro-rank {
+  background: var(--applausometro-accent);
+  color: #1a1208;
+}
+.applausometro-root .applausometro-ranking-main {
+  min-width: 0;
+}
+.applausometro-root .applausometro-ranking-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.applausometro-root .applausometro-ranking-meta {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #a0a0a0;
+}
+.applausometro-root .applausometro-ranking-score {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.applausometro-root .applausometro-ranking-score strong {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--applausometro-accent);
+}
+.applausometro-root .applausometro-ranking-score span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+}
+.applausometro-root .applausometro-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed #444;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--applausometro-muted);
+  text-align: center;
+}
+.applausometro-root .applausometro-footnote {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #8f8f8f;
+}
+.applausometro-root:fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px clamp(18px, 4vw, 48px);
+  overflow-y: auto;
+  background: #101010;
+}
+.applausometro-root:fullscreen .applausometro-layout {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+}
+.applausometro-root:fullscreen .applausometro-stage {
+  width: min(100%, 980px);
+}
+.applausometro-root:fullscreen .applausometro-side {
+  display: none;
+}
+.applausometro-root:fullscreen .applausometro-gauge {
+  width: min(100%, 52vh);
+}
+.applausometro-root:fullscreen .applausometro-graph {
+  max-height: 170px;
+}
+@media (max-width: 980px) {
+  .applausometro-root .applausometro-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .applausometro-root .applausometro-stage,
+  .applausometro-root .applausometro-panel {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .applausometro-root .applausometro-readouts {
+    gap: 6px;
+  }
+  .applausometro-root .applausometro-readout {
+    padding: 8px;
+  }
+  .applausometro-root .applausometro-readout-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .applausometro-root .applausometro-readout-value {
+    font-size: 14px;
+  }
+  .applausometro-root .applausometro-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .applausometro-root .applausometro-graph {
+    max-height: 120px;
+  }
+  .applausometro-root .applausometro-countdown {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .applausometro-root .applausometro-gauge-value-arc,
+  .applausometro-root .applausometro-gauge-needle,
+  .applausometro-root .applausometro-progress > span {
+    transition: none;
+  }
+}

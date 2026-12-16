@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { factoryAssetPath } from '@/lib/storage-media';
+import { prepareUpload } from '@/lib/compress-media';
 import { getErrorMessage } from '@/lib/errors';
 import { 
   Plus, Search, Trash2, FileText, ChevronLeft, 
@@ -106,11 +107,14 @@ export default function NotesManager() {
     setIsUploading(true);
     
     try {
-      const fileName = `${crypto.randomUUID()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
       if (file.size > 25 * 1024 * 1024) throw new Error('Il file supera 25 MB.');
+      // Foto e video passano dal compressore: qui il tipo può cambiare
+      // (JPG in WebP, video ricodificato), quindi il nome viene dopo.
+      const prepared = await prepareUpload(file, 'note');
+      const fileName = `${crypto.randomUUID()}_${prepared.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
       const { error: upErr } = await supabase.storage
         .from('factory-assets')
-        .upload(`notes/${fileName}`, file);
+        .upload(`notes/${fileName}`, prepared);
       
       if (upErr) throw upErr;
 

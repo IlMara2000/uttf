@@ -148,6 +148,62 @@ export async function rememberAgentUrl(url: string): Promise<void> {
   }
 }
 
+type AgentStateRow = {
+  agent_url: string;
+  health: unknown;
+  fetched_at: string;
+};
+
+export type StoredAgentState = { url: string; health: unknown; fetchedAt: string };
+
+/** Ultima risposta valida dell'agente, salvata dal controllo precedente.
+ *
+ * Su Vercel ogni istanza nuova ripartiva dal tunnel: un cambio pagina poteva
+ * aspettare secondi solo per sapere se l'agente era acceso. Questo stato sta in
+ * `drive_agent_state` e vale per tutte le istanze. Null se la tabella non è
+ * ancora migrata o il database non risponde: in quel caso si chiama l'agente.
+ */
+export async function readStoredAgentState(): Promise<StoredAgentState | null> {
+  const client = serviceClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('drive_agent_state')
+      .select('agent_url, health, fetched_at')
+      .maybeSingle<AgentStateRow>();
+    if (error) throw new Error(error.message);
+    if (!data?.agent_url || !data.health || !data.fetched_at) return null;
+    return { url: data.agent_url, health: data.health, fetchedAt: data.fetched_at };
+  } catch (error) {
+    console.error(
+      'stato agente del drive non leggibile:',
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
+/** Salva la risposta appena ricevuta dall'agente, con l'URL che l'ha data:
+ * se il tunnel cambia, lo stato vecchio non va più usato. */
+export async function saveStoredAgentState(url: string, health: unknown): Promise<void> {
+  const client = serviceClient();
+  if (!client || !url || !health) return;
+
+  try {
+    const { error } = await client.from('drive_agent_state').upsert(
+      { id: true, agent_url: url, health, fetched_at: new Date().toISOString() },
+      { onConflict: 'id' },
+    );
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    console.error(
+      'stato agente del drive non salvato:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
 /** Motivo leggibile a partire dalla chiave dell'allarme. */
 export function driveAlertReason(key: string) {
   if (key === 'agent-unreachable') return 'Agente non raggiungibile';

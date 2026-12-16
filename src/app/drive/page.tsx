@@ -138,6 +138,13 @@ export default function DrivePage() {
   const [page, setPage] = useState(initialFilters.page);
   // Filtri correnti per le richieste lanciate fuori dal render (azioni, Aggiorna).
   const filtersRef = useRef({ folder: '', search: '', showAll: false, page: 1 });
+  // Ultimi filtri che hanno chiesto un elenco: dice se un cambio tocca la ricerca
+  // (da aspettare) o solo la pagina (da caricare subito).
+  const listFiltersRef = useRef({
+    folder: initialFilters.folder,
+    search: initialFilters.search,
+    showAll: initialFilters.showAll,
+  });
   // Cronologia: la prima scrittura corregge l'indirizzo (replace), le altre
   // aggiungono una voce, così Indietro e Avanti riaprono l'elenco giusto.
   const addressStartedRef = useRef(false);
@@ -363,15 +370,25 @@ export default function DrivePage() {
     return () => window.removeEventListener('popstate', apply);
   }, []);
 
-  // Cartella, ricerca, "Tutti i file" e pagina cambiano elenco e indirizzo:
-  // un breve ritardo evita una chiamata (e una voce di cronologia) per ogni lettera.
+  // Cartella, ricerca, "Tutti i file" e pagina cambiano elenco e indirizzo.
+  // Il breve ritardo evita una chiamata (e una voce di cronologia) per ogni
+  // lettera; un clic su pagina precedente o successiva invece non aspetta.
   useEffect(() => {
     filtersRef.current = { folder, search, showAll, page };
     if (!access) return;
-    const timer = setTimeout(() => {
+    const previous = listFiltersRef.current;
+    const listChanged =
+      previous.folder !== folder || previous.search !== search || previous.showAll !== showAll;
+    listFiltersRef.current = { folder, search, showAll };
+    const run = () => {
       writeAddress();
       void load();
-    }, 250);
+    };
+    if (!listChanged) {
+      run();
+      return;
+    }
+    const timer = setTimeout(run, 250);
     return () => clearTimeout(timer);
   }, [access, load, folder, search, showAll, page, writeAddress]);
 

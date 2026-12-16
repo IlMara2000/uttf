@@ -7,7 +7,7 @@ import PublicPageIntro from '@/components/PublicPageIntro';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { type TeamMember, type TeamIntro } from '@/app/team/team-data';
 import { isSafeBioUrl } from '@/lib/bio-links';
-import { optimizeUpload } from '@/lib/optimize-upload';
+import { extensionFor, prepareUpload } from '@/lib/compress-media';
 import { isOptimizableImage } from '@/lib/storage-media';
 import { sectionMarker } from '@/lib/public-sections';
 
@@ -83,9 +83,8 @@ export default function TeamEditor({ initialMembers, initialIntro, ready, kind =
       const { supabase } = await import('@/lib/supabase');
       let image = draft.image;
       if (file) {
-        const optimized = await optimizeUpload(file);
-        const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[optimized.type];
-        const path = `${draft.id}/${crypto.randomUUID()}.${extension}`;
+        const optimized = await prepareUpload(file, 'portrait');
+        const path = `${draft.id}/${crypto.randomUUID()}.${extensionFor(optimized)}`;
         const { error: uploadError } = await supabase.storage.from(photoBucket).upload(path, optimized, { contentType: optimized.type });
         if (uploadError) throw uploadError;
         image = supabase.storage.from(photoBucket).getPublicUrl(path).data.publicUrl;

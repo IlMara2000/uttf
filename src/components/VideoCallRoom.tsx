@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { getErrorMessage } from '@/lib/errors';
 import { randomId } from '@/lib/videochiamate';
 import { setCallNoteStatus } from '@/lib/call-note-status';
+import { extensionFor, prepareUpload } from '@/lib/compress-media';
 import {
   Mic,
   MicOff,
@@ -860,9 +861,10 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     try {
       let videoPath: string | null = null;
       if (blob && blob.size > 0) {
-        const ext = recordedMimeRef.current.includes('mp4') ? 'mp4' : 'webm';
-        const fileName = `${randomId()}_chiamata.${ext}`;
-        const { error: upErr } = await supabase.storage.from('factory-assets').upload(`notes/${fileName}`, blob);
+        // La registrazione passa dal compressore come ogni altro allegato.
+        const prepared = await prepareUpload(blob, 'note');
+        const fileName = `${randomId()}_chiamata.${extensionFor(prepared)}`;
+        const { error: upErr } = await supabase.storage.from('factory-assets').upload(`notes/${fileName}`, prepared);
         if (!upErr) videoPath = `notes/${fileName}`;
       }
       const transcript = messages.map(m => `[${new Date(m.ts).toLocaleTimeString('it-IT')}] ${m.name}: ${m.text}`).join('\n');
