@@ -53,7 +53,7 @@ export default function VisitSection({ kicker }: { kicker: ReactNode }) {
             aria-expanded={bookingOpen}
             onClick={() => setBookingOpen(true)}
           >
-            Vieni a trovarci, dai <ArrowUpRight size={17} />
+            Prenota uno slot <ArrowUpRight size={17} />
           </button>
           <StaffBookingEditor />
         </div>

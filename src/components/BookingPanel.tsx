@@ -113,8 +113,7 @@ export default function BookingPanel({
         <Dialog.Overlay className="editorial-modal-overlay" />
         <Dialog.Content className="booking-modal">
           <Dialog.Description className="sr-only">
-            Scegli uno slot disponibile e prenotati per passare del tempo in compagnia o con noi o con i tuoi
-            amici nei nostri spazi.
+            Scegli giorno e orario. Prenoti un posto in sede per te o per il tuo gruppo.
           </Dialog.Description>
           <Dialog.Close className="modal-close" aria-label="Chiudi">
             <X size={22} />
@@ -150,13 +149,12 @@ export default function BookingPanel({
           ) : !selected ? (
             <div className="booking-body">
               <span className="eyebrow">Vieni a trovarci</span>
-              <Dialog.Title className="booking-title">Scegli uno slot e sei dentro</Dialog.Title>
+              <Dialog.Title className="booking-title">Scegli giorno e orario.</Dialog.Title>
               <p className="booking-intro">
-                Retta, musica, gente simpatica. Prenota il tuo posto e passa del tempo con noi o con la
-                tua crew nei nostri spazi.
+                Musica, studio e spazio per stare insieme. Scegli quando venire: ti teniamo il posto.
               </p>
               <p className="booking-note">
-                Gratis. La prenotazione serve solo a non farti trovare &ldquo;posto occupato&rdquo;.
+                Gratis. Prenoti per essere sicuro di trovare posto.
               </p>
               <h3 className="booking-subtitle">Prossime disponibilità</h3>
               {categories.length > 1 && (
@@ -175,11 +173,12 @@ export default function BookingPanel({
                 </div>
               )}
               {loading ? (
-                <p className="booking-note">Carico le disponibilità…</p>
+                <p className="booking-note">Controllo le disponibilità…</p>
               ) : groups.length === 0 ? (
                 <p className="booking-note">
-                  Per ora niente slot pubblicati. Dai un&rsquo;occhiata tra poco, oppure passa quando vuoi
-                  durante gli orari di apertura.
+                  Per ora non ci sono slot pubblicati. Scrivici a{" "}
+                  <a href="mailto:ass.uttf@gmail.com">ass.uttf@gmail.com</a> e ti diciamo quando apriamo
+                  nuove disponibilità.
                 </p>
               ) : (
                 <div className="booking-groups">
@@ -218,7 +217,7 @@ export default function BookingPanel({
               {/* Chiude la modale: con l'overlay aperto l'ancora scorre la
                   pagina dietro il pannello e gli orari restano invisibili. */}
               <a className="text-link booking-apertura" href="#orari" onClick={onClose}>
-                Niente prenotazione? Guarda gli orari di apertura <ArrowUpRight size={17} />
+                Guarda gli orari di apertura <ArrowUpRight size={17} />
               </a>
             </div>
           ) : (
@@ -267,7 +266,7 @@ export default function BookingPanel({
                 maxLength={40}
                 onChange={(event) => setForm({ ...form, phone: event.target.value })}
               />
-              <p className="booking-hint">Solo se cambia l&rsquo;orario, tranquillo</p>
+              <p className="booking-hint">Per eventuali cambi di orario.</p>
               <label htmlFor="booking-people">Quante persone siete?</label>
               <select
                 id="booking-people"
@@ -304,7 +303,7 @@ export default function BookingPanel({
               </label>
               {error && <p role="alert">{error}</p>}
               <button type="submit" className="clay-button" disabled={busy}>
-                {busy ? "Ti prenoto…" : "Conferma, ci sono"}
+                {busy ? "Prenoto…" : "Conferma, ci sono"}
               </button>
               <button type="button" className="text-link" onClick={onClose}>
                 Lascia perdere

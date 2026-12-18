@@ -111,7 +111,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
           <span>
             UNDER THE TOWER FACTORY
           </span>
-          <div className="topline-access"><span>Rozzano, Milano</span><Link href="/login" prefetch={false}>Area staff</Link></div>
+          <div className="topline-access"><span>Rozzano (MI)</span><Link href="/login" prefetch={false}>Area staff</Link></div>
         </div>
         <header className="site-header">
           <Link
@@ -206,15 +206,15 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
                 priority
               />
               <p>
-                Cultura urbana.
+                Rap, scrittura
                 <br />
-                Persone al centro.
+                e arte urbana.
                 <br />
-                <strong>Radici a Rozzano.</strong>
+                <strong>Rozzano, Via dei Biancospini 4.</strong>
               </p>
             </div>
             <div>
-              <span className="eyebrow">Vieni a conoscerci</span>
+              <span className="eyebrow">Dove siamo</span>
               <p>
                 Via dei Biancospini, 4<br />
                 20089 Rozzano (MI)
@@ -224,7 +224,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
               </a>
             </div>
             <div>
-              <span className="eyebrow">Dentro la Factory</span>
+              <span className="eyebrow">Esplora il sito</span>
               {links.map((link) => (
                 <Link key={link.href} href={link.href}>
                   {link.label}
@@ -233,7 +233,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
               <Link href="/stream">Video e live</Link>
             </div>
             <div>
-              <span className="eyebrow">Restiamo in contatto</span>
+              <span className="eyebrow">Social e newsletter</span>
               <a
                 href="https://www.instagram.com/under_the_tower_factory"
                 target="_blank"

@@ -65,15 +65,15 @@ export default function ReviewsPage() {
     <main className="public-page">
       <PublicPageIntro
         number={sectionMarker("diario")}
-        eyebrow="La tua esperienza"
+        eyebrow="Recensioni"
         title={
           <>
-            La tua voce
+            Com’è andata?
             <br />
-            <span>conta.</span>
+            <span>Scrivicelo.</span>
           </>
         }
-        description="Hai partecipato a un laboratorio o a un evento? Raccontaci com’è andata. Il tuo parere aiuta la comunità a crescere."
+        description="Hai partecipato a un laboratorio o a un evento? Racconta com’è andata: serve a chi ci sta pensando."
       >
         <Link href="/feed#recensioni" className="text-link">
           Leggi le recensioni <ArrowUpRight size={17} />

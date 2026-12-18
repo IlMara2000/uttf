@@ -25,15 +25,15 @@ export default function GalleryProposal() {
 
 return <div className="content-width">        <section className="association-cta">
           <div>
-            <span className="eyebrow">La galleria cresce con te</span>
+            <span className="eyebrow">Spazio alle proposte</span>
             <h2>
               Hai un’idea?
               <br />
               Diamole spazio.
             </h2>
             <p>
-              Artisti, progetti e contributi dal territorio: raccontaci cosa
-              vorresti costruire insieme.
+              Hai un pezzo, una serie o un progetto da proporre? Scrivici cosa
+              hai in mente: lo leggiamo e ti rispondiamo.
             </p>
           </div>
           <button
@@ -81,7 +81,7 @@ return <div className="content-width">        <section className="association-ct
               rows={6}
               value={proposalBody}
               onChange={(event) => setProposalBody(event.target.value)}
-              placeholder="Da quale idea partiamo?"
+              placeholder="Racconta il progetto in due righe"
             />
             <button
               type="submit"

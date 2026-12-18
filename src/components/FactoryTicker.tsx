@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 const words = [
   "LE ETICHETTE, FUORI",
-  "LE PERSONE, DENTRO",
   "RISPETTO RECIPROCO",
   "ROZZANO, CASA NOSTRA",
+  "SOTTO LA TORRE",
 ];
 export default function FactoryTicker() {
   const root = useRef<HTMLDivElement>(null);

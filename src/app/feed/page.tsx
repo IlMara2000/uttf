@@ -198,7 +198,7 @@ export default function FeedPage() {
             <span>Giorno per giorno.</span>
           </>
         }
-        description="Le storie, le voci e gli incontri della nostra comunità. Segui quello che succede dentro e fuori i laboratori e resta in contatto con l’associazione."
+description="Foto, video e aggiornamenti da Rozzano: quello che facciamo in laboratorio, in strada e in sede. Più le recensioni di chi c’è passato."
       />
       <div className="content-width">
         <section className="diary-actions" aria-label="Esplora e partecipa">
@@ -233,9 +233,9 @@ export default function FeedPage() {
         <section className="instagram-section">
           <div className="section-heading">
             <h2>
-              Momenti da
+              Dal nostro
               <br />
-              condividere.
+              Instagram.
             </h2>
             <a
               className="text-link"
@@ -287,16 +287,16 @@ export default function FeedPage() {
                 <span className="eyebrow">Iscrizione confermata</span>
                 <Dialog.Title>Ci sei anche tu.</Dialog.Title>
                 <Dialog.Description>
-                  Abbiamo salvato il tuo contatto. Ti scriveremo quando ci
-                  saranno novità, incontri o eventi.
+                  Contatto salvato. Ti scriviamo quando ci sono novità,
+                  laboratori o eventi.
                 </Dialog.Description>
               </div>
             ) : (
               <>
                 <Dialog.Title>Restiamo in contatto.</Dialog.Title>
                 <Dialog.Description>
-                  Le novità della Factory, i laboratori e i prossimi incontri.
-                  Direttamente nella tua casella di posta.
+                  Laboratori, eventi e date in calendario, direttamente nella
+                  tua email.
                 </Dialog.Description>
                 <form
                   onSubmit={handleNewsletterSubmit}

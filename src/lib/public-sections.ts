@@ -42,36 +42,36 @@ export const publicSections: PublicSection[] = [
     id: "diario",
     kicker: {
       title: "Diario della Factory",
-      subtitle: "Storie, incontri, prossimi passi.",
+      subtitle: "Foto, video e aggiornamenti.",
     },
   },
   {
     id: "partecipa",
     kicker: {
       title: "Fanne parte",
-      subtitle: "Il prossimo passo è il tuo.",
+      subtitle: "Lab, volontariato, progetti.",
     },
   },
   {
     id: "associazione",
     kicker: {
       title: "L’associazione",
-      subtitle: "Dal territorio, per il territorio.",
+      subtitle: "Chi c’è dietro la Factory.",
     },
   },
   {
     id: "laboratori",
     kicker: {
       title: "Cosa facciamo",
-      subtitle: "Imparare facendo. Farlo insieme.",
+      subtitle: "Rap, scrittura, graffiti e incontri.",
     },
   },
-  { id: "comunita", label: "Comunità" },
+  { id: "comunita", label: "Fuori dal lab" },
   {
     id: "passaporto",
     kicker: {
       title: "Passaporto digitale",
-      subtitle: "Un QR per tutti gli eventi.",
+      subtitle: "Un QR, i timbri, gli eventi.",
     },
   },
 ];

@@ -179,7 +179,7 @@ export default function TeamEditor({ initialMembers, initialIntro, ready, kind =
         {!busy && !archiveError && !archivedMembers.length && <p>Nessuna opera rimossa.</p>}
         {archivedMembers.map(member => <div key={member.id}><span>{member.name}</span><button type="button" disabled={busy} onClick={() => void archiveMember(member, false)}>Rimetti in vetrina</button></div>)}
       </section>}
-      {!members.length && <p>La vetrina è in aggiornamento. Le prossime opere arriveranno qui.</p>}
+      {!members.length && <p>Nessuna scheda pubblicata al momento.</p>}
       <section className="team-grid" aria-label={gallery ? "Galleria della Factory" : "Il team Under The Tower Factory"}>
         {members.map((member, index) => <TiltCard key={member.id}>
           <div className="team-photo">

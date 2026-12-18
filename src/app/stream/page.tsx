@@ -1,5 +1,4 @@
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
 import VideoEmbed from "@/components/VideoEmbed";
 import PublicPageIntro from "@/components/PublicPageIntro";
 import { sectionMarker } from "@/lib/public-sections";
@@ -28,7 +27,7 @@ export default function StreamPage() {
             resta <span>qui.</span>
           </>
         }
-        description="Eventi, incontri e cultura hip-hop attraverso i video della Factory. Rivivi i momenti che abbiamo condiviso e segui i prossimi appuntamenti."
+description="Video e replay dalla Factory. Per ora c’è il dopo video del NO LIMIT JAM 2025."
       />
       <div className="content-width">
         <section className="video-feature">
@@ -52,16 +51,20 @@ export default function StreamPage() {
         </section>
         <section className="association-cta">
           <div>
-            <span className="eyebrow">I prossimi incontri</span>
-            <h2>Ci rivediamo sotto la torre.</h2>
+            <span className="eyebrow">Sul canale YouTube</span>
+            <h2>Il resto dei video è lì.</h2>
             <p>
-              Stiamo aggiornando il programma. Trovi le nuove date nel diario e
-              sui nostri canali.
+              Video, live e progetti caricati sul canale della Factory.
             </p>
           </div>
-          <Link href="/feed" className="clay-button light">
-            Segui gli aggiornamenti <ArrowUpRight size={18} />
-          </Link>
+          <a
+            href="https://youtube.com/@underthetowerfactory83"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="clay-button light"
+          >
+            Apri YouTube <ArrowUpRight size={18} />
+          </a>
         </section>
       </div>
     </main>

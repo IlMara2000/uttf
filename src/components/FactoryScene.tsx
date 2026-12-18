@@ -35,10 +35,10 @@ export default function FactoryScene({
         event.currentTarget.style.setProperty("--scene-y", "0");
       }}
     >
-      <span className="scene-edition">UTTF / DAL TERRITORIO</span>
+      <span className="scene-edition">UTTF / ROZZANO</span>
       <div className="hero-photo">
         <EditableHeroPhoto initialPhoto={initialPhoto} />
-        <span className="photo-caption">Rozzano. Persone, prima di tutto.</span>
+        <span className="photo-caption">Via dei Biancospini 4, Rozzano.</span>
       </div>
       <div className="scene-inset">
         <Image
@@ -47,7 +47,7 @@ export default function FactoryScene({
           fill
           sizes="(min-width: 800px) 200px, 130px"
         />
-        <span>VOCI / IN CIRCOLO</span>
+        <span>DENTRO IL LAB</span>
       </div>
       <div className="scene-statement">
         POCO COMPOSTI.
@@ -62,7 +62,7 @@ export default function FactoryScene({
           height={190}
         />
       </div>
-      <span className="photo-index">HIP-HOP / ARTE / COMUNITÀ</span>
+      <span className="photo-index">HIP-HOP / SCRITTURA / STRADA</span>
     </div>
   );
 }

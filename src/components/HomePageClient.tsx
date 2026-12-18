@@ -29,9 +29,9 @@ const fallback: Publication[] = [
   {
     id: "factory-update",
     created_at: "",
-    title: "La Factory si muove.",
+    title: "RAP F*CKTORY al Barrio’s Live.",
     description:
-      "Stiamo preparando i prossimi appuntamenti. Qui trovi le novità e le storie della nostra comunità.",
+      "Scrittura, prove e due barre: il laboratorio rap della Factory è passato dal Barrio’s Live di Milano.",
     image_url: "/instagram/post2.jpeg",
   },
 ];
@@ -46,19 +46,19 @@ const participateActions = [
   {
     href: "/labs",
     title: "Partecipa a un lab",
-    text: "Scopri un linguaggio, coltiva una passione, mettiti in gioco.",
-    cta: "Vai al modulo di iscrizione",
+    text: "Rap, scrittura, graffiti e incontri: scegli l’attività e compila il modulo.",
+    cta: "Guarda i laboratori",
   },
   {
     href: "/team#collabora",
     title: "Dai una mano",
-    text: "Metti tempo, idee e competenze al servizio della comunità.",
+    text: "Serve aiuto in laboratorio, agli eventi e dietro le quinte. Porta quello che sai fare.",
     cta: "Collabora con noi",
   },
   {
     href: "mailto:ass.uttf@gmail.com",
     title: "Costruiamo qualcosa",
-    text: "Sei una realtà del territorio? Parliamo del tuo progetto.",
+    text: "Hai uno spazio, un progetto o un’idea da far girare con noi? Scrivici.",
     cta: "Scrivi all’associazione",
   },
 ];
@@ -131,8 +131,14 @@ export default function HomePageClient({
           .select("id, created_at, title, description, image_url")
           .order("created_at", { ascending: false })
           .limit(6);
-        if (active && !error && data?.length)
-          setPublications(data.map((post) => ({ ...post, image_url: resolvePublicationUrl(post.image_url) })) as Publication[]);
+        // Il vecchio post "Work in progress" è un segnaposto: finché resta
+        // pubblicato, il diario mostra il contenuto reale di riserva.
+        const visible = (data ?? []).filter((post) => {
+          const text = `${post.title} ${post.description ?? ""}`.toLowerCase();
+          return !text.includes("work in progress") && !text.includes("presto aggiorneremo");
+        });
+        if (active && !error && visible.length)
+          setPublications(visible.map((post) => ({ ...post, image_url: resolvePublicationUrl(post.image_url) })) as Publication[]);
       } catch {
         /* Keep the editorial fallback when publications are unavailable. */
       }
@@ -227,8 +233,7 @@ export default function HomePageClient({
                 bella copia.
               </h3>
               <p>
-                Foto, racconti e voci da dentro la Factory. Segui quello che
-                stiamo costruendo.
+                Foto, video e aggiornamenti da laboratori, eventi e sede.
               </p>
               <span className="card-bottom">
                 Apri il diario <ArrowUpRight size={24} />
@@ -252,17 +257,17 @@ export default function HomePageClient({
             </h2>
             <div>
               <p>
-                Non ci interessa mettere un’etichetta ai ragazzi. Ci interessa
-                quello che hanno da dire. Rap, musica e cultura urbana sono
-                gli strumenti: per esprimersi, incontrarsi e crescere.
+                Non mettiamo etichette. Ascoltiamo quello che hanno da dire i
+                ragazzi. Rap, scrittura e cultura urbana servono a tirarlo
+                fuori.
               </p>
               <p>
-                Artisti, volontari e partecipanti condividono esperienze e
-                competenze. Un laboratorio, un incontro, un progetto alla volta:
-                così costruiamo la nostra comunità.
+                Dietro c’è un gruppo di artisti, tecnici e volontari. Chi sa
+                fare mostra agli altri, chi arriva per la prima volta trova
+                qualcuno che lo mette in gioco.
               </p>
               <Link href="/team" className="text-link">
-                Conosci le persone della Factory <ArrowUpRight size={18} />
+                Conosci il team <ArrowUpRight size={18} />
               </Link>
             </div>
           </div>
@@ -287,14 +292,14 @@ export default function HomePageClient({
             Poi ascolta.
           </h2>
           <p>
-            Un microfono che passa di mano. Un’idea che prende forma. Un gruppo
-            che ti ascolta. La Factory vive in questi momenti.
+            Il microfono passa di mano: chi ascolta poi sale a dire la sua. Da
+            un foglio di quaderno a una strofa pronta, insieme.
           </p>
           <Link href="/galleria" className="clay-button light">
-            Guarda cosa nasce qui <ArrowUpRight size={18} />
+            Guarda la galleria <ArrowUpRight size={18} />
           </Link>
           <Link href="/stream" className="text-link">
-            Video e live dalla Factory <ArrowUpRight size={17} />
+            Video e live <ArrowUpRight size={17} />
           </Link>
         </div>
       </section>
@@ -304,11 +309,11 @@ export default function HomePageClient({
         {kicker}
         <div className="passport-promo-card">
           <div>
-            <span className="eyebrow">La tua tessera della community</span>
+            <span className="eyebrow">Passaporto digitale UTTF</span>
             <h2>
               Un solo QR.
               <br />
-              <span>Tutti gli eventi.</span>
+              <span>I tuoi timbri.</span>
             </h2>
             <p>
               Crea il passaporto una volta sola. Mostralo alle imprese che partecipano agli
@@ -319,7 +324,7 @@ export default function HomePageClient({
             <Link href="/passaporto" className="clay-button">
               Crea il tuo passaporto <ArrowUpRight size={18} />
             </Link>
-            <span>Il QR è permanente. La Factory cresce, il passaporto resta.</span>
+            <span>Il QR è sempre lo stesso: non devi rifarlo a ogni evento.</span>
           </div>
         </div>
       </section>
@@ -335,9 +340,9 @@ export default function HomePageClient({
               che <span>sei.</span>
             </h2>
             <p>
-              Il personaggio puoi lasciarlo a casa.
+              Il personaggio lascialo a casa.
               <br />
-              C’è più di un modo per entrare nella Factory.
+              Scegli il modo che ti somiglia.
             </p>
           </div>
           <div className="participate-grid">
@@ -428,9 +433,9 @@ export default function HomePageClient({
               <span className="hero-line hero-line-accent">posto.</span>
             </h1>
             <p>
-              Siamo Under The Tower Factory, a Rozzano. Mettiamo al centro i
-              ragazzi, le loro idee e la forza di fare comunità attraverso
-              l’arte.
+              Under The Tower Factory nasce a Rozzano. Facciamo laboratori di
+              rap e scrittura, incontri e iniziative di strada. Non serve saper
+              fare: serve voglia di provarci.
             </p>
             <div className="hero-actions">
               <Link href="/labs" className="clay-button">
@@ -439,10 +444,6 @@ export default function HomePageClient({
               <a href="#associazione" className="text-link">
                 La nostra storia <ArrowDown size={17} />
               </a>
-            </div>
-            <div className="hero-footnote">
-              <span>LE ETICHETTE, FUORI.</span>
-              <span>LE PERSONE, DENTRO.</span>
             </div>
           </div>
           <FactoryScene initialPhoto={initialPhoto} />
@@ -495,7 +496,7 @@ export default function HomePageClient({
                   <Dialog.Title>{selected.title}</Dialog.Title>
                   <Dialog.Description>
                     {selected.description ||
-                      "Un aggiornamento dalla comunità Under The Tower Factory."}
+                      "Un aggiornamento dalla Factory."}
                   </Dialog.Description>
                   {selected.created_at && (
                     <time dateTime={selected.created_at}>

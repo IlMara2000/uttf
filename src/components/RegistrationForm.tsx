@@ -169,10 +169,10 @@ export default function RegistrationForm({
   if (!preview && (!ready || !lab.active || !c.open || configError(c)))
     return (
       <section className="registration-form">
-        <h2>Iscrizioni non aperte.</h2>
+        <h2>Iscrizioni chiuse.</h2>
         <p>
-          Il modulo per questa attività è in preparazione oppure le iscrizioni
-          sono chiuse.
+          Le iscrizioni per questa attività non sono aperte in questo momento.
+          Scrivici per sapere quando riaprono.
         </p>
         <a className="text-link" href="mailto:ass.uttf@gmail.com">
           Contatta la Factory
@@ -217,7 +217,7 @@ export default function RegistrationForm({
       <span className="eyebrow">
         {preview ? "Anteprima · nessun invio" : "La tua iscrizione"}
       </span>
-      <h2>Facciamo spazio a te.</h2>
+      <h2>Iscriviti qui.</h2>
       <p>{c.instructions}</p>
       <dl className="registration-info">
         {[

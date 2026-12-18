@@ -13,20 +13,20 @@ export type BioLink = {
   visible: boolean;
 };
 export const defaultBioLinks: BioLink[] = [
-  { id: "newsletter", section: "contatti", title: "Iscriviti alla newsletter", url: "/feed?newsletter=open", description: "Le novità della Factory, direttamente nella tua email.", visible: true },
+  { id: "newsletter", section: "contatti", title: "Iscriviti alla newsletter", url: "/feed?newsletter=open", description: "Laboratori, eventi e aggiornamenti via email.", visible: true },
   { id: "reviews", section: "contatti", title: "Lascia una recensione", url: "/feed/recensioni", description: "Raccontaci la tua esperienza.", visible: true },
   {
     id: "site",
     title: "Sito web UTTF",
     url: "/",
-    description: "Entra nella Factory.",
+    description: "Il sito, i laboratori e le date.",
     visible: true,
   },
   {
     id: "labs",
     title: "Iscrizione ai laboratori",
     url: "/labs",
-    description: "Le idee prendono voce.",
+    description: "Rap, scrittura, graffiti e incontri.",
     visible: true,
   },
   {
@@ -40,14 +40,14 @@ export const defaultBioLinks: BioLink[] = [
     id: "rap",
     title: "RAPF*CKTORY",
     url: "https://www.instagram.com/rapfcktory",
-    description: "Rap, scrittura e comunità.",
+    description: "Rap e scrittura.",
     visible: true,
   },
   {
     id: "tiktok",
     title: "RAPF*CKTORY su TikTok",
     url: "https://www.tiktok.com/@rapfcktory",
-    description: "Video e momenti dalla community.",
+    description: "Video e momenti dalla Factory.",
     visible: true,
   },
   {
@@ -68,35 +68,35 @@ export const defaultBioLinks: BioLink[] = [
     id: "sumfest",
     title: "SUMFEST 24 — Archivio",
     url: "https://www.facebook.com/share/EmFuE2mTfGagaWBW/?mibextid=9l3rBW",
-    description: "Un evento concluso, una storia da rivedere.",
+    description: "Archivio dell’evento.",
     visible: true,
   },
   {
     id: "facebook",
     title: "Facebook",
     url: "https://facebook.com/underthetowerfactory",
-    description: "La nostra pagina.",
+    description: "Facebook.",
     visible: true,
   },
   {
     id: "whatsapp",
     title: "Contattaci su WhatsApp",
     url: "https://api.whatsapp.com/send?phone=393491188626",
-    description: "Restiamo in contatto.",
+    description: "Scrivici su WhatsApp.",
     visible: true,
   },
   {
     id: "news",
     title: "Diario della Factory",
     url: "/feed",
-    description: "Le ultime novità, direttamente da qui.",
+    description: "Foto, video e aggiornamenti.",
     visible: true,
   },
   {
     id: "email",
     title: "Scrivici",
     url: "mailto:ass.uttf@gmail.com",
-    description: "Facciamo qualcosa insieme.",
+    description: "Domande, progetti e collaborazioni.",
     visible: true,
   },
 ];

@@ -20,7 +20,7 @@ async function LabsContent() {
             Poi <span>riprova.</span>
           </>
         }
-        description="La cultura urbana diventa un’occasione per esprimersi, imparare e incontrare altre persone. Nei laboratori della Factory si cresce mettendosi in gioco, insieme."
+description="Laboratori di rap, scrittura e iniziative di strada. Si parte da zero o si porta quello che già sai: qui si scrive, si prova e si sbaglia senza fare scena."
       />
       <div className="content-width">
         <section
@@ -42,14 +42,14 @@ async function LabsContent() {
         <LabCards initialLabs={labs} ready={ready} />
         <section id="iscrizioni" className="association-cta">
           <div>
-            <span className="eyebrow">Cominciamo da qui</span>
+            <span className="eyebrow">Info e iscrizioni</span>
             <h2>
-              La curiosità basta
+              Non sai da dove
               <br />
-              per fare il primo passo.
+              partire? Scrivici.
             </h2>
             <p>
-              Scegli una delle attività attive e apri il suo modulo di iscrizione. Per altre informazioni, scrivici.
+              Ogni attività attiva ha il suo modulo. Se non sai quale scegliere, scrivici e ti diciamo dove iniziare.
             </p>
           </div>
           <a

@@ -11,16 +11,15 @@ async function TeamContent() {
       <div className="content-width">
         <section id="collabora" className="association-cta">
           <div>
-            <span className="eyebrow">Facciamo comunità</span>
+            <span className="eyebrow">Volontari e collaborazioni</span>
             <h2>
               C’è posto anche
               <br />
               per il tuo contributo.
             </h2>
             <p>
-              Cerchiamo persone con voglia di mettersi in gioco e aiutare gli
-              altri a crescere. Porta le tue competenze, il tuo tempo e le tue
-              idee nell’associazione.
+              Serve una mano in laboratorio, agli eventi e dietro le quinte.
+              Scegli tu quanto metterci: compila il modulo e ti ricontattiamo.
             </p>
           </div>
           <a

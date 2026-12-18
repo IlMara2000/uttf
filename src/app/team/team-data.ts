@@ -6,7 +6,7 @@ export type TeamMember = {
 export type TeamIntro = { id: number; title: string; subtitle: string; accent: string; description: string; version: number };
 export const defaultTeamIntro: TeamIntro = {
   id: 1, title: "Le persone.", subtitle: "La nostra", accent: "forza.",
-  description: "Siamo artisti, volontari e persone che condividono la passione per l’arte e la cultura hip-hop. Ci incontriamo a Rozzano e mettiamo in comune esperienze e idee.", version: 0,
+  description: "Artisti, tecnici e volontari di Rozzano. Mettiamo in comune tempo, esperienze e contatti per far crescere i progetti della Factory.", version: 0,
 };
 
 export const defaultTeamMembers: TeamMember[] = [
@@ -21,7 +21,7 @@ export const defaultTeamMembers: TeamMember[] = [
     role: "Presidente & Founder",
     image: "/team/elle-pio.jpg",
     description:
-      "Presidente e fondatore, porta avanti con tenacia una visione nata da bambino e trasformata in UTTF: un punto di riferimento che accoglie, orienta e fa crescere un gruppo di ragazzi attraverso arte, disciplina e comunità.",
+      "Presidente e fondatore, porta avanti con tenacia una visione nata da bambino e trasformata in UTTF: un punto di riferimento che accoglie, orienta e fa crescere un gruppo di ragazzi con arte, disciplina e presenza.",
     skills: ["Leadership", "Creative Direction", "Education"],
     tags: ["FOUNDER", "RAP ARTIST", "EDUCAZIONE"],
   },

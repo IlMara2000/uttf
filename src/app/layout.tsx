@@ -79,7 +79,7 @@ export const metadata: Metadata = {
         url: DEFAULT_OG_IMAGE,
         width: 1536,
         height: 1024,
-        alt: `${SITE_NAME} - Community hub creativo a Rozzano`,
+        alt: `${SITE_NAME} - Rozzano`,
       },
     ],
   },

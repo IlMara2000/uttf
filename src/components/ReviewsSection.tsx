@@ -162,8 +162,8 @@ export default function ReviewsSection() {
   return (
     <section id="recensioni" className="community-reviews">
       <div className="section-kicker">
-        <span>Le voci della comunità</span>
-        <span>Esperienze condivise</span>
+        <span>Recensioni</span>
+        <span>Chi è passato dalla Factory</span>
       </div>
       <div className="section-heading">
         <h2>
@@ -177,7 +177,7 @@ export default function ReviewsSection() {
       </div>
       {loading ? (
         <div className="review-empty" role="status">
-          <Loader2 size={24} className="animate-spin" /> Caricamento delle
+          <Loader2 size={24} className="animate-spin" /> Recupero le
           recensioni…
         </div>
       ) : loadError ? (
@@ -205,7 +205,7 @@ export default function ReviewsSection() {
           <div className="review-grid">{featuredReviews.map(renderReview)}</div>
           {recentReviews.length > 0 && (
             <div className="more-reviews">
-              <h3>Altre esperienze, dalla più recente</h3>
+              <h3>Altre recensioni</h3>
               <div className="review-grid">
                 {recentReviews.map(renderReview)}
               </div>

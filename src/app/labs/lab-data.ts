@@ -24,8 +24,8 @@ export const labCategories: LabCategory[] = [
     primaryUrl: '/labs/rap-fcktory',
     slug: 'rap-fcktory',
     title: 'RAP_F*CKTORY',
-    description: 'Rap, scrittura e condivisione. Uno spazio per esprimersi attraverso le parole e incontrare altre persone con la stessa passione.',
-    detailIntro: 'Per sapere quali attività sono disponibili e come partecipare, contattaci. I laboratori sono aperti a tutti.',
+    description: 'Scrittura, flow e prove aperte. Si parte da un foglio e si arriva a una strofa, da soli o in crew.',
+    detailIntro: 'Scrivici per sapere quando ci vediamo e come partecipare. Le attività sono aperte a tutti.',
     tags: ['RAP', 'SCRITTURA', 'INCONTRI'],
   },
   {
@@ -34,8 +34,8 @@ export const labCategories: LabCategory[] = [
     primaryUrl: '/labs/rastapower',
     slug: 'rastapower',
     title: 'RASTAPOWER',
-    description: 'Iniziative sporadiche della Factory, senza un calendario continuativo. Scrivici per sapere se ci sono appuntamenti in programma.',
-    detailIntro: 'Gli appuntamenti RASTAPOWER vengono organizzati in modo sporadico. Contattaci per conoscere le prossime iniziative, quando disponibili.',
+    description: 'Appuntamenti fuori programma, non un corso fisso. Scrivici per sapere se il prossimo è già in calendario.',
+    detailIntro: 'Gli appuntamenti RASTAPOWER si organizzano di volta in volta. Scrivici per sapere se e quando c’è il prossimo.',
     tags: ['INIZIATIVE SPORADICHE', 'RASTAPOWER'],
   },
   {
@@ -44,8 +44,8 @@ export const labCategories: LabCategory[] = [
     primaryUrl: '/labs/graffiti',
     slug: 'graffiti',
     title: 'GRAFFITI',
-    description: 'Iniziative sporadiche dedicate ai graffiti. Occasioni per condividere questa passione, quando vengono organizzate.',
-    detailIntro: 'Le iniziative sui graffiti sono occasionali e non costituiscono un corso continuativo. Scrivici per sapere se ci sono attività in programma.',
+    description: 'Pezzi e prove sui muri quando si organizza. Nessun corso fisso: scrivici per sapere quando si esce.',
+    detailIntro: 'Le uscite sui graffiti sono occasionali, non un corso continuativo. Scrivici per sapere quando si organizza la prossima.',
     tags: ['GRAFFITI', 'INIZIATIVE SPORADICHE'],
   },
   {
@@ -54,8 +54,8 @@ export const labCategories: LabCategory[] = [
     primaryUrl: '/labs/community-hub',
     slug: 'community-hub',
     title: 'INCONTRARSI',
-    description: 'La Factory è anche un posto dove conoscersi e condividere la passione per la cultura urbana. Aperto a tutti.',
-    detailIntro: 'Vuoi conoscere la Factory? Scrivici per concordare un incontro e scoprire quello che facciamo.',
+    description: 'Uno spazio per stare insieme, conoscersi e far partire idee. Non serve essere iscritti a un laboratorio.',
+    detailIntro: 'Vuoi conoscere la Factory? Scrivici per fissare un incontro e vedere com’è fatto il posto.',
     tags: ['INCONTRI', 'CONDIVISIONE', 'ROZZANO'],
   },
 ];

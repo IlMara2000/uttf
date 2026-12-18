@@ -11,7 +11,7 @@ export const SOCIAL_LINKS = [
   'https://open.spotify.com',
 ];
 export const DEFAULT_DESCRIPTION =
-  'Under The Tower Factory, a Rozzano: laboratori rap, RASTAPOWER e iniziative sporadiche sui graffiti, arte urbana, galleria a km 0, eventi e progetti per il territorio.';
+  'Under The Tower Factory, a Rozzano: laboratori di rap e scrittura, RAP_F*CKTORY, iniziative graffiti, galleria a km 0 e appuntamenti in sede.';
 export const DEFAULT_OG_IMAGE = '/uttf-social-preview.jpg';
 
 export type PublicRoute = {
@@ -29,14 +29,14 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/',
     title: 'Under The Tower Factory',
-    description: 'Community creativa a Rozzano per rap, arte urbana, laboratori, eventi, galleria a km 0 e progetti culturali del territorio.',
+    description: 'Rap, scrittura, arte urbana e incontri a Rozzano: laboratori, galleria a km 0 e appuntamenti della Factory.',
     changeFrequency: 'weekly',
     priority: 1,
   },
   {
     path: '/feed',
     title: 'News, recensioni e aggiornamenti',
-    description: 'Post, recensioni, Instagram, newsletter e aggiornamenti dalla community Under The Tower Factory di Rozzano.',
+    description: 'Post, recensioni, Instagram, newsletter e aggiornamenti dalla Factory di Rozzano.',
     changeFrequency: 'weekly',
     priority: 0.85,
   },
@@ -78,21 +78,21 @@ export const publicRoutes: PublicRoute[] = [
   {
     path: '/team',
     title: 'Team',
-    description: 'Il team creativo e operativo di Under The Tower Factory: artisti, volontari, tecnici e persone attive sul territorio.',
+    description: 'Il team di Under The Tower Factory: artisti, tecnici e volontari di Rozzano.',
     changeFrequency: 'monthly',
     priority: 0.75,
   },
   {
     path: '/galleria',
     title: 'Arte a KM 0',
-    description: "Galleria d’arte a km 0 con opere, processi creativi, artisti locali e contributi visuali nati nel territorio.",
+    description: "Galleria a km 0: opere, processi creativi e lavori nati in laboratorio o per strada a Rozzano.",
     changeFrequency: 'monthly',
     priority: 0.75,
   },
   {
     path: '/feed/recensioni',
     title: 'Recensioni',
-    description: 'Pareri, recensioni e feedback reali della community su laboratori, eventi e attività Under The Tower Factory.',
+    description: 'Recensioni di chi ha partecipato ai laboratori, agli eventi e alle attività della Factory.',
     changeFrequency: 'weekly',
     priority: 0.65,
   },
@@ -156,7 +156,7 @@ export function metadataForPath(path: string): Metadata {
           url: DEFAULT_OG_IMAGE,
           width: 1536,
           height: 1024,
-          alt: `${SITE_NAME} - Community hub creativo a Rozzano`,
+          alt: `${SITE_NAME} - Rozzano`,
         },
       ],
     },

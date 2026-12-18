@@ -57,18 +57,18 @@ async function LabDetailContent({ params }: { params: Promise<{ slug: string }> 
       </PublicPageIntro>
       <div className="content-width lab-detail">
         <div>
-          <h2>Spazio alla tua creatività.</h2>
+          <h2>Info utili.</h2>
           <p>{lab.detailIntro}</p>
           <p>
-            Per conoscere i prossimi appuntamenti e le modalità di
-            partecipazione, compila il modulo o scrivi all’associazione.
+            Per date e modalità di partecipazione, compila il modulo o scrivi
+            all’associazione.
           </p>
           <a href="mailto:ass.uttf@gmail.com" className="text-link">
             Chiedici informazioni <ArrowUpRight size={17} />
           </a>
         </div>
         <aside>
-          <span className="eyebrow">Cosa esploriamo insieme</span>
+          <span className="eyebrow">Di cosa si parla</span>
           <div className="tags">
             {lab.tags.map((tag) => (
               <span key={tag}>{tag}</span>
@@ -78,7 +78,7 @@ async function LabDetailContent({ params }: { params: Promise<{ slug: string }> 
             href="#iscrizione"
             className="clay-button light"
           >
-            Mi interessa <ArrowUpRight size={17} />
+            Vai al modulo <ArrowUpRight size={17} />
           </a>
         </aside>
       </div>

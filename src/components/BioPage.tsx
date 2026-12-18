@@ -226,7 +226,7 @@ export default function BioPage({
           <br />
           <span>FACTORY</span>
         </h1>
-        <p>Arte, musica e persone. Tutto parte da qui.</p>
+        <p>Rap, scrittura e arte urbana da Rozzano.</p>
         <div className="bio-edition" aria-hidden="true">
           UTTF / ROZZANO /{" "}
           {section === "main" ? "01" : section === "socials" ? "02" : "03"}
@@ -452,8 +452,8 @@ export default function BioPage({
                 (link) => link.section === section && link.visible,
               ) && (
                 <p>
-                  I nuovi link arrivano presto.{" "}
-                  <Link href="/">Visita il sito</Link>.
+                  Non c’è ancora niente qui. Intanto{" "}
+                  <Link href="/">visita il sito</Link>.
                 </p>
               )}
           </nav>
