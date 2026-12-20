@@ -1,12 +1,23 @@
+/* Fallback senza @layer: stessa base del preflight Tailwind, specificità minima. */
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
 .bio-page {
   max-width: 640px;
   margin: 0 auto;
   padding: 24px 24px 120px;
   color: #fff;
+  min-height: 100vh;
   min-height: 100svh;
 }
 .bio-surface {
   background: #171717;
+  min-height: 100vh;
   min-height: 100svh;
 }
 .bio-toolbar,
@@ -46,6 +57,7 @@
 }
 .bio-heading h1 {
   font-family: var(--font-sans), sans-serif;
+  font-size: 26px;
   font-size: clamp(26px, 6vw, 38px);
   font-weight: 900;
   line-height: 1.12;
@@ -212,6 +224,7 @@
   border: 2px solid #111;
   box-shadow: 10px 10px 0 #111;
   padding-bottom: 44px;
+  min-height: calc(100vh - 48px);
   min-height: calc(100svh - 48px);
 }
 .bio-page::before {
@@ -247,6 +260,7 @@
 }
 .bio-heading h1 {
   font-family: var(--font-display), sans-serif;
+  font-size: 23px;
   font-size: clamp(23px, 5.6vw, 36px);
   letter-spacing: -0.06em;
   line-height: 1.15;
@@ -383,6 +397,7 @@
     border: 0;
     box-shadow: none;
     padding: 20px 20px 40px;
+    min-height: 100vh;
     min-height: 100svh;
   }
 }

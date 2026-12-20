@@ -11,6 +11,7 @@
     left: 16px;
     right: 16px;
     bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100vh - 128px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     max-height: calc(100dvh - 128px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -21,6 +22,10 @@
   .layer {
     display: block;
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     z-index: 120;
     overflow: hidden;

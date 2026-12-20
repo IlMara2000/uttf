@@ -33,8 +33,16 @@
   }
 }
 
+/* Fallback senza @layer (Chrome < 99): il preflight Tailwind vive in
+ * @layer base e viene ignorato, quindi il margine del body resta quello di
+ * default del browser. Stesso valore del preflight, specificità minima. */
+body {
+  margin: 0;
+}
+
 /* Sezione passaporto in homepage: una fascia, non una pagina intera. */
 .passport-promo {
+  padding-block: 36px;
   padding-block: clamp(36px, 6vw, 72px);
 }
 .passport-promo-card {
@@ -44,6 +52,7 @@
   align-items: end;
   border: 1px solid #3a3a42;
   border-radius: 26px;
+  padding: 22px;
   padding: clamp(22px, 4vw, 40px);
   background:
     radial-gradient(circle at 100% 0%, rgba(255, 145, 77, 0.18), transparent 46%),
@@ -52,6 +61,7 @@
 .passport-promo-card h2 {
   margin: 12px 0;
   font-family: var(--font-display), ui-sans-serif, system-ui;
+  font-size: 1.9rem;
   font-size: clamp(1.9rem, 5vw, 3.2rem);
   line-height: 0.95;
   text-transform: uppercase;

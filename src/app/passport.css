@@ -9,6 +9,7 @@
   --pp-orange: #ff914d;
   --pp-text: #f6f2ea;
   --pp-muted: #9b99a2;
+  min-height: 100vh;
   min-height: 100dvh;
   background:
     radial-gradient(circle at 50% -12%, rgba(255, 145, 77, 0.16), transparent 46%),

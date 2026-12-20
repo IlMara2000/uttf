@@ -203,7 +203,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
                 alt="Under The Tower Factory"
                 width={180}
                 height={180}
-                priority
+                loading="lazy"
               />
               <p>
                 Rap, scrittura

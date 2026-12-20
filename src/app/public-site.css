@@ -814,6 +814,10 @@
 }
 .editorial-modal-overlay {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 150;
   background: #000b;
@@ -825,6 +829,7 @@
   transform: translate(-50%, -50%);
   z-index: 151;
   width: min(950px, calc(100% - 32px));
+  max-height: 90vh;
   max-height: 90dvh;
   overflow: auto;
   background: #fff;
@@ -855,6 +860,7 @@
 .modal-media img,
 .modal-media video {
   width: 100%;
+  max-height: 85vh;
   max-height: 85dvh;
   object-fit: contain;
 }
@@ -880,7 +886,7 @@
 @media (min-width: 1600px) {
   .site-header,
   .site-topline {
-    padding-inline: max(56px, calc((100vw - 1280px) / 2));
+    padding-inline: max(56px, calc((100% - 1280px) / 2));
   }
 }
 @media (max-width: 1100px) {
@@ -1046,6 +1052,7 @@
   }
   .modal-media img,
   .modal-media video {
+    max-height: 48vh;
     max-height: 48dvh;
   }
   .modal-copy {
@@ -1682,6 +1689,7 @@
   transform: translate(-50%, -50%);
   z-index: 151;
   width: min(560px, calc(100% - 32px));
+  max-height: 88vh;
   max-height: 88dvh;
   overflow: auto;
   background: #fff;
@@ -2002,6 +2010,7 @@
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .public-site {
+  overflow-x: hidden;
   overflow-x: clip;
 }
 .site-topline {
@@ -2126,6 +2135,7 @@
 }
 .public-site .hero-copy h1 {
   font-family: var(--font-sans), sans-serif;
+  font-size: 72px;
   font-size: clamp(72px, 7.7vw, 112px);
   line-height: 0.92;
   font-weight: 700;
@@ -2338,6 +2348,7 @@
 .public-site h2 {
   font-family: var(--font-sans), sans-serif;
   font-weight: 700;
+  font-size: 34px;
   font-size: clamp(34px, 3.8vw, 54px);
   letter-spacing: -0.05em;
   line-height: 1;
@@ -2361,6 +2372,7 @@
   padding-top: 47px;
 }
 .mission-grid h2 {
+  font-size: 35px;
   font-size: clamp(35px, 3.6vw, 54px);
 }
 .mission-grid h2 > span {
@@ -2525,6 +2537,7 @@
 }
 .diary-invite h3 {
   font-family: var(--font-sans), sans-serif;
+  font-size: 30px;
   font-size: clamp(30px, 3.3vw, 45px);
   font-weight: 700;
   text-transform: uppercase;
@@ -2540,6 +2553,7 @@
   border-color: #ffffff50;
 }
 .participate-heading h2 {
+  font-size: 42px;
   font-size: clamp(42px, 5.6vw, 80px);
   line-height: 1.1;
 }
@@ -2668,6 +2682,7 @@
   box-shadow: none;
 }
 .association-cta h2 {
+  font-size: 26px;
   font-size: clamp(26px, 2.8vw, 39px);
 }
 .association-cta .eyebrow {
@@ -2828,6 +2843,10 @@
 }
 .video-launch {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -2853,6 +2872,7 @@
   border: 2px solid var(--ink);
   box-shadow: none;
   font-family: var(--font-sans), sans-serif;
+  font-size: 20px;
   font-size: clamp(20px, 3vw, 40px);
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -2988,7 +3008,7 @@
 .public-site .section-kicker { letter-spacing: 0.035em; }
 .public-site .news-copy h3 { font-size: 28px; letter-spacing: -0.035em; }
 .public-site .page-intro { border-bottom: 1px solid var(--ink); margin-bottom: 40px; }
-.public-site .page-intro h1 { font-size: clamp(44px, 5.7vw, 80px); line-height: 0.98; }
+.public-site .page-intro h1 { font-size: 44px; font-size: clamp(44px, 5.7vw, 80px); line-height: 0.98; }
 .public-site .photo-ribbon { padding-inline: 0; gap: 12px; }
 @media (max-width: 520px) {
   .factory-scene .scene-logo { bottom: 62px; }
@@ -3041,6 +3061,7 @@
     gap: 22px;
   }
   .public-site .hero-copy h1 {
+    font-size: 68px;
     font-size: clamp(68px, 12vw, 100px);
     margin-block: 25px;
   }
@@ -3112,6 +3133,7 @@
     padding-top: 32px;
   }
   .mission-grid h2 {
+    font-size: 32px;
     font-size: clamp(32px, 5.4vw, 44px);
   }
   .activity-card {
@@ -3178,6 +3200,7 @@
     gap: 26px;
   }
   .public-site .page-intro h1 {
+    font-size: 33px;
     font-size: clamp(33px, 6.5vw, 50px);
   }
   .diary-actions {
@@ -3273,6 +3296,7 @@
     font-size: 28px;
   }
   .mission-grid h2 {
+    font-size: 26px;
     font-size: clamp(26px, 7.4vw, 36px);
   }
   .activity-card {
@@ -3283,6 +3307,7 @@
     font-size: 23px;
   }
   .activity-card h3 {
+    font-size: 17px;
     font-size: clamp(17px, 4.8vw, 23px);
   }
   .activity-card > .eyebrow {
@@ -3314,6 +3339,7 @@
     font-size: 23px;
   }
   .public-site .page-intro h1 {
+    font-size: 28px;
     font-size: clamp(28px, 8.4vw, 41px);
   }
   .page-intro p {
@@ -3396,6 +3422,10 @@
 .public-site .hero-stage::before {
   content: "";
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: -1;
   opacity: .12;
@@ -3431,6 +3461,10 @@
 .public-site .hero-line-accent::before {
   content: "";
   position: absolute;
+  top: -.05em;
+  right: -.06em;
+  bottom: -.03em;
+  left: -.07em;
   inset: -.05em -.06em -.03em -.07em;
   z-index: -1;
   background: var(--orange);
@@ -3471,7 +3505,9 @@
   top: 70px;
 }
 .public-site .scene-logo { rotate: -5deg; }
-.public-site .factory-ticker { border-block-width: 4px; }
+  .public-site .factory-ticker { border-block-width: 4px; }
+.public-site .factory-ticker { overflow: hidden; max-width: 100%; }
+.public-site .ticker-window { min-width: 0; max-width: 100%; }
 .public-site .ticker-copy > span {
   font-family: var(--font-sans), sans-serif;
   font-size: 22px;
@@ -3481,6 +3517,7 @@
 }
 .public-site .mission-section {
   position: relative;
+  background-image: radial-gradient(rgba(22, 22, 22, 0.1) 0.55px, transparent 0.7px);
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) .55px, transparent .7px);
   background-size: 5px 5px;
 }
@@ -3539,12 +3576,12 @@
   .public-site .community-photo { rotate: 0; }
 }
 @media (max-width: 520px) {
-  .public-site .hero-copy h1 { font-size: clamp(54px, 14.7vw, 75px); }
+  .public-site .hero-copy h1 { font-size: 54px; font-size: clamp(54px, 14.7vw, 75px); }
   .public-site .hero-copy h1 .hero-line:nth-child(2) { margin-left: 6px; }
   .public-site .hero-copy h1 .hero-line-accent { margin-top: 10px; }
   .public-site .factory-scene .hero-photo { border-width: 6px; }
   .public-site .scene-statement { font-size: 15px; right: 0; }
-  .public-site .activity-card h3 { font-size: clamp(19px, 5.2vw, 25px); }
+  .public-site .activity-card h3 { font-size: 19px; font-size: clamp(19px, 5.2vw, 25px); }
   .public-site .activity-card .card-index { font-size: 29px; }
   .public-site .ticker-copy > span { font-size: 18px; }
   .public-site .section-kicker { align-items: center; }
@@ -3582,7 +3619,7 @@
 .public-site .topline-access a { border-left: 1px solid currentColor; padding-left: 24px; text-decoration: underline; text-underline-offset: 3px; }
 .public-site .visit-stage { position: relative; isolation: isolate; background: #161616; color: white; }
 .public-site .visit-background { object-fit: cover; z-index: -2; }
-.public-site .visit-stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #101010f2, #101010b8 55%, #101010a6); z-index: -1; }
+.public-site .visit-stage::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: linear-gradient(90deg, #101010f2, #101010b8 55%, #101010a6); z-index: -1; }
 .public-site .visit-stage .visit-section { position: relative; gap: 60px; }
 .public-site .visit-stage .visit-section > * { min-width: 0; }
 .public-site .visit-stage h2 { color: white; }
@@ -3622,7 +3659,7 @@
 .lab-photos a { flex: 0 0 72%; }
 .lab-photos a:only-child { flex-basis: 100%; }
 .lab-photos img { border: 1px solid var(--ink); }
-.lab-editor { max-width: min(640px, calc(100vw - 32px)); max-height: 88dvh; overflow-y: auto; background: #fff; color: #171717; border-radius: 0; }
+.lab-editor { max-width: min(640px, calc(100% - 32px)); max-height: 88vh; max-height: 88dvh; overflow-y: auto; background: #fff; color: #171717; border-radius: 0; }
 .lab-editor fieldset { border: 0; display: grid; gap: 14px; min-width: 0; }
 .lab-editor label { display: grid; gap: 6px; font-weight: 600; }
 .lab-editor input, .lab-editor textarea, .lab-editor select { width: 100%; min-width: 0; border: 1px solid #888; padding: 10px; background: #fff; color: #171717; font-weight: 400; }
@@ -3648,7 +3685,7 @@
 .lab-status-signal i:nth-child(2) { height: 7px; }
 .lab-status-signal i:nth-child(3) { height: 10px; }
 .lab-status-pixel.is-inactive .lab-status-signal i { opacity: .22; }
-.lab-card-inactive::after { content: ''; position: absolute; inset: 0; background: #53565c20; pointer-events: none; z-index: 1; }
+.lab-card-inactive::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: #53565c20; pointer-events: none; z-index: 1; }
 .lab-card-inactive .lab-status-row { position: relative; z-index: 2; }
 .lab-card-inactive .lab-photos, .lab-card-inactive h2, .lab-card-inactive > p, .lab-card-inactive .tags, .lab-card-inactive .lab-actions { filter: grayscale(1); opacity: .55; }
 .lab-card-inactive .lab-photos a, .lab-card-inactive .lab-actions a { cursor: not-allowed; pointer-events: none; }
@@ -3678,7 +3715,7 @@
 @media (prefers-reduced-motion: reduce) { .ig-post-actions a { transition: none; } }
 
 .registration-form { max-width: 800px; margin: 40px auto 80px; border-top: 4px solid var(--ink); padding-top: 28px; }
-.registration-form h2 { font-size: clamp(30px,5vw,48px); margin: 12px 0; }
+.registration-form h2 { font-size: 30px; font-size: clamp(30px,5vw,48px); margin: 12px 0; }
 .registration-form p { line-height: 1.7; margin: 12px 0; }
 .registration-form fieldset { border: 0; border-top: 1px solid #bbb; margin: 30px 0; padding: 24px 0 0; }
 .registration-form legend { font-family: var(--font-mono); padding-right: 12px; font-size: 13px; text-transform: uppercase; }
@@ -3743,3 +3780,108 @@
 .site-topline { font-size: 10px; }
 .section-kicker { font-size: 11px; }
 .public-site .section-kicker > span:first-child { font-size: 11px; }
+
+/* ── Fallback per browser senza @layer (Chrome < 99, Android vecchi) ──
+ * Tailwind v4 mette il preflight dentro @layer base: i browser che non
+ * conoscono @layer ignorano tutto il blocco, quindi link e bottoni tornano
+ * allo stile di default (blu/viola sottolineati), le immagini non hanno
+ * max-width e il box-sizing non è border-box. Stesse regole del preflight,
+ * senza layer e con specificità minima per non toccare i browser moderni. */
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+.public-site h1,
+.public-site h2,
+.public-site h3 {
+  overflow-wrap: break-word;
+}
+.public-site .site-header {
+  max-width: 100%;
+}
+.public-site .site-brand {
+  min-width: 0;
+}
+.public-site .site-brand > span:last-child {
+  min-width: 0;
+}
+
+/* Fallback per proprietà CSS moderne: Chrome < 88 non ha aspect-ratio né
+ * flex gap; alcuni layout userebbero altezze zero o elementi senza spazio. */
+@supports not (aspect-ratio: 1 / 1) {
+  .news-photo,
+  .photo-ribbon > div,
+  .person-photo,
+  .instagram-photo,
+  .ig-media,
+  .scene-inset {
+    height: 0;
+    padding-bottom: 125%;
+  }
+  .news-photo {
+    padding-bottom: 75%;
+  }
+  .person-photo {
+    padding-bottom: 102%;
+  }
+  .video-feature-player {
+    height: 0;
+    padding-bottom: 56.25%;
+  }
+  .scene-inset {
+    padding-bottom: 95%;
+  }
+  .site-brand > span:last-child {
+    margin-left: 15px;
+  }
+  .header-join {
+    margin-left: 23px;
+  }
+  .clay-button svg {
+    margin-left: 25px;
+  }
+  .text-link svg {
+    margin-left: 13px;
+  }
+  .section-kicker a svg {
+    margin-left: 8px;
+  }
+  .hero-actions > * + * {
+    margin-left: 26px;
+  }
+  .hero-footnote > * + * {
+    margin-left: 22px;
+  }
+  .footer-main a svg {
+    margin-left: 7px;
+  }
+  .footer-bottom a svg {
+    margin-left: 5px;
+  }
+  .weekly-hours > * + * {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 520px) {
+  @supports not (aspect-ratio: 1 / 1) {
+    .hero-actions > * + * {
+      margin-left: 0;
+      margin-top: 24px;
+    }
+  }
+}
