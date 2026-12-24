@@ -89,6 +89,27 @@ const CONNECT_WATCHDOG_MS = 6000;
 /** Su rete mobile l'ICE passa spesso da `disconnected`: si aspetta un attimo prima dell'ICE restart. */
 const DISCONNECT_RESTART_MS = 4000;
 
+/** Riquadri video: 16:9, distanziati uguali, mai più larghi di così. */
+const TILE_GAP = 8;
+const MAX_TILE_W = 960;
+
+/**
+ * Dispone `count` riquadri 16:9 dentro lo spazio disponibile: prova le varie
+ * colonne e tiene quella che dà il riquadro più grande, centrato e senza uscire.
+ */
+function tileLayout(count: number, w: number, h: number) {
+  let best = { cols: 1, tileW: 0, tileH: 0 };
+  if (count <= 0 || w <= 0 || h <= 0) return best;
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    const maxW = (w - (cols - 1) * TILE_GAP) / cols;
+    const maxH = (h - (rows - 1) * TILE_GAP) / rows;
+    const tileW = Math.max(0, Math.min(maxW, (maxH * 16) / 9, MAX_TILE_W));
+    if (tileW > best.tileW) best = { cols, tileW, tileH: (tileW * 9) / 16 };
+  }
+  return best;
+}
+
 /** Copia negli appunti con fallback per i contesti non sicuri (http). */
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -273,6 +294,9 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   const connectTimersRef = useRef<Map<string, number>>(new Map());
   /** AudioContext dedicato alla registrazione, separato da quello del gain del microfono. */
   const recCtxRef = useRef<AudioContext | null>(null);
+  /** Area video: se cambia misura (chat, banner, rotazione) i riquadri si ridimensionano. */
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [stage, setStage] = useState({ w: 0, h: 0 });
 
   // store displayName in ref for channel track
   const nameRef = useRef(displayName);
@@ -685,6 +709,21 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     });
   }, [peers]);
 
+  // misura dell'area video per disporre i riquadri dentro lo spazio
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = (width: number, height: number) =>
+      setStage((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+    const rect = el.getBoundingClientRect();
+    measure(Math.round(rect.width), Math.round(rect.height));
+    const ro = new ResizeObserver(([entry]) => {
+      measure(Math.round(entry.contentRect.width), Math.round(entry.contentRect.height));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // mic/cam toggle
   const toggleMic = () => {
     const t = localStreamRef.current?.getAudioTracks()[0];
@@ -1091,9 +1130,11 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   }, [settingsOpen]);
 
   const peerList = peers;
+  const layout = tileLayout(Math.max(1, peerList.length), stage.w, stage.h);
+  const tileSize = layout.tileW > 0 ? { width: layout.tileW, height: layout.tileH } : undefined;
 
   return (
-    <div className="flex h-screen w-full flex-col bg-zinc-950 text-white">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-zinc-950 text-white" style={{ height: '100dvh' }}>
       {/* top bar */}
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2">
         <div className="min-w-0 truncate text-sm font-semibold">Stanza: {roomId} · {peerList.length + 1} partecipanti</div>
@@ -1121,43 +1162,52 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       <div className="flex flex-1 min-h-0">
         {/* video area */}
         <div className="flex flex-1 flex-col min-w-0">
-          <div className="flex-1 grid gap-2 p-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))' }}>
-            {/* local */}
-            <div className="relative overflow-hidden rounded-xl bg-zinc-900">
+          <div ref={stageRef} className="relative flex flex-1 min-h-0 items-center justify-center overflow-hidden p-2">
+            {peerList.length === 0 ? (
+              <div
+                className="flex aspect-video max-h-full max-w-full items-center justify-center rounded-xl bg-zinc-900 px-4 text-center text-xs text-zinc-400"
+                style={tileSize}
+              >
+                In attesa di partecipanti…
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center" style={{ gap: TILE_GAP }}>
+                {peerList.map((p) => (
+                  <div key={p.id} className="relative overflow-hidden rounded-xl bg-zinc-900" style={tileSize}>
+                    <video
+                      ref={(el) => {
+                        if (!el) return;
+                        remoteVideoRefs.current.set(p.id, el);
+                        if (p.stream && el.srcObject !== p.stream) {
+                          el.srcObject = p.stream;
+                          playWhenAllowed(el);
+                        }
+                      }}
+                      autoPlay
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs">{p.name}</span>
+                    {!p.stream && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-xs text-zinc-400">
+                        {p.state === 'failed' || p.state === 'disconnected' ? 'Riconnessione…' : 'Connessione…'}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* anteprima locale: riquadro piccolo in basso a destra, specchiato */}
+            <div className="absolute bottom-3 right-3 z-10 aspect-video w-28 overflow-hidden rounded-lg bg-zinc-900 ring-1 ring-black/50 sm:w-44">
               <video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" style={{ transform: 'scaleX(-1)' }} />
-              <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs">{displayName} (tu)</span>
+              <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] leading-none">{displayName} (tu)</span>
               {!localStream ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zinc-900 px-4 text-center text-xs text-zinc-400">
-                  <span>Camera e microfono non disponibili</span>
-                  <span className="text-[11px] text-zinc-500">Resti in chiamata: scrivi in chat o premi Riprova</span>
-                </div>
+                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 px-1 text-center text-[10px] text-zinc-400">Camera non disponibile</div>
               ) : (
-                !camOn && <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-zinc-500">Camera off</div>
+                !camOn && <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-[10px] text-zinc-500">Camera off</div>
               )}
             </div>
-            {peerList.map((p) => (
-              <div key={p.id} className="relative overflow-hidden rounded-xl bg-zinc-900">
-                <video
-                  ref={(el) => {
-                    if (!el) return;
-                    remoteVideoRefs.current.set(p.id, el);
-                    if (p.stream && el.srcObject !== p.stream) {
-                      el.srcObject = p.stream;
-                      playWhenAllowed(el);
-                    }
-                  }}
-                  autoPlay
-                  playsInline
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs">{p.name}</span>
-                {!p.stream && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-xs text-zinc-400">
-                    {p.state === 'failed' || p.state === 'disconnected' ? 'Riconnessione…' : 'Connessione…'}
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
 
           {/* controls */}
