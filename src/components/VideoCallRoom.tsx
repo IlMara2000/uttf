@@ -26,7 +26,35 @@ type Peer = {
   pc: RTCPeerConnection;
   stream: MediaStream | null;
   state: RTCPeerConnectionState;
+  iceState: RTCIceConnectionState;
+  createdAt: number;
+  restarts: number;
+  lastRestartAt: number;
+  localOfferAt: number;
+  lastRemoteOfferSdp: string | null;
+  lastAnswerSdp: string | null;
 };
+
+type PeerDiag = {
+  id: string;
+  name: string;
+  connection: string;
+  ice: string;
+  signaling: string;
+  pair: string;
+  sentAudio: number;
+  sentVideo: number;
+  recvAudio: number;
+  recvVideo: number;
+  tracks: string;
+  video: string;
+};
+
+function fmtBytes(n: number): string {
+  if (n >= 1048576) return `${(n / 1048576).toFixed(1)}MB`;
+  if (n >= 1024) return `${Math.round(n / 1024)}KB`;
+  return `${n}B`;
+}
 
 type ChatMsg = { id: string; from: string; name: string; text: string; ts: number };
 
@@ -43,51 +71,89 @@ type Props = {
 };
 
 // STUN basta quando le due reti si vedono; dietro NAT simmetrici (reti mobili,
-// aziendali) serve il relay TURN: si configura dalle variabili d'ambiente.
-// NEXT_PUBLIC_TURN_URL accetta anche più URL separati da virgola.
+// aziendali) serve il relay TURN. Gli iceServers arrivano da
+// /api/videochiamate/ice-servers (Cloudflare TURN a scadenza lato server);
+// NEXT_PUBLIC_TURN_URL/USERNAME/CREDENTIAL restano compatibili se già impostate.
+const STUN_SERVERS: RTCIceServer[] = [
+  {
+    urls: [
+      'stun:stun.l.google.com:19302',
+      'stun:stun1.l.google.com:19302',
+      'stun:stun.cloudflare.com:3478',
+    ],
+  },
+];
+
 const TURN_URLS = (process.env.NEXT_PUBLIC_TURN_URL ?? '')
   .split(',')
   .map((u) => u.trim())
   .filter(Boolean);
 
-// Fallback gratuito senza iscrizione, usato solo se NEXT_PUBLIC_TURN_URL è vuota.
-const OPEN_RELAY_TURN: RTCIceServer[] = [
-  {
-    urls: [
-      'turn:openrelay.metered.ca:80',
-      'turn:openrelay.metered.ca:443',
-      'turn:openrelay.metered.ca:443?transport=tcp',
-    ],
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-];
+const ENV_TURN: RTCIceServer | null = TURN_URLS.length
+  ? {
+      urls: TURN_URLS,
+      username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+      credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+    }
+  : null;
 
-const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [
-    {
-      urls: [
-        'stun:stun.l.google.com:19302',
-        'stun:stun1.l.google.com:19302',
-        'stun:stun.cloudflare.com:3478',
-      ],
-    },
-    ...(TURN_URLS.length
-      ? [
-          {
-            urls: TURN_URLS,
-            username: process.env.NEXT_PUBLIC_TURN_USERNAME,
-            credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
-          },
-        ]
-      : OPEN_RELAY_TURN),
-  ],
-};
+type IceConfig = { iceServers: RTCIceServer[]; turnConfigured: boolean };
+type IceResponse = { iceServers?: RTCIceServer[]; turnConfigured?: boolean };
 
-/** Se il peer non arriva a `connected`, chi ha l'id più alto rimanda l'offerta. */
-const CONNECT_WATCHDOG_MS = 6000;
-/** Su rete mobile l'ICE passa spesso da `disconnected`: si aspetta un attimo prima dell'ICE restart. */
-const DISCONNECT_RESTART_MS = 4000;
+const ICE_FETCH_TIMEOUT_MS = 3000;
+const ICE_CACHE_MS = 5 * 60 * 1000;
+let iceCache: { at: number; value: IceConfig } | null = null;
+let iceInflight: Promise<IceConfig> | null = null;
+
+function withEnvTurn(iceServers: RTCIceServer[]): RTCIceServer[] {
+  return ENV_TURN ? [...iceServers, ENV_TURN] : iceServers;
+}
+
+function abortAfter(ms: number): AbortSignal {
+  const controller = new AbortController();
+  window.setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
+/** ICE dal server, con cache e STUN di riserva entro 3 secondi. */
+function fetchIceConfig(): Promise<IceConfig> {
+  if (iceCache && Date.now() - iceCache.at < ICE_CACHE_MS) return Promise.resolve(iceCache.value);
+  if (iceInflight) return iceInflight;
+  iceInflight = (async () => {
+    try {
+      const res = await fetch('/api/videochiamate/ice-servers', {
+        cache: 'no-store',
+        signal: abortAfter(ICE_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as IceResponse;
+      const servers = Array.isArray(data.iceServers) && data.iceServers.length > 0 ? data.iceServers : STUN_SERVERS;
+      const value: IceConfig = {
+        iceServers: withEnvTurn(servers),
+        turnConfigured: Boolean(data.turnConfigured) || Boolean(ENV_TURN),
+      };
+      iceCache = { at: Date.now(), value };
+      return value;
+    } catch {
+      // Endpoint lento o giù: si chiama lo stesso, con i soli STUN.
+      const value: IceConfig = { iceServers: withEnvTurn(STUN_SERVERS), turnConfigured: Boolean(ENV_TURN) };
+      iceCache = { at: Date.now() - ICE_CACHE_MS + 30_000, value };
+      return value;
+    } finally {
+      iceInflight = null;
+    }
+  })();
+  return iceInflight;
+}
+
+/** Nel primo periodo di ICE (rete mobile lenta) non si riavvia: solo dopo, con attesa crescente. */
+const ICE_START_GRACE_MS = 25000;
+const WATCHDOG_BASE_MS = 8000;
+const WATCHDOG_MAX_MS = 60000;
+/** Su rete mobile l'ICE passa spesso da `disconnected`: si aspetta prima dell'ICE restart. */
+const DISCONNECT_RESTART_MS = 8000;
+/** Offerta locale senza risposta: solo dopo questo tempo si ritira. */
+const OFFER_STALE_MS = 12000;
 
 /** Riquadri video: 16:9, distanziati uguali, mai più larghi di così. */
 const TILE_GAP = 8;
@@ -297,6 +363,13 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   /** Area video: se cambia misura (chat, banner, rotazione) i riquadri si ridimensionano. */
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stage, setStage] = useState({ w: 0, h: 0 });
+  /** ICE scaricati dal server prima di aprire i peer. */
+  const iceConfigRef = useRef<IceConfig>({ iceServers: withEnvTurn(STUN_SERVERS), turnConfigured: Boolean(ENV_TURN) });
+  const [turnConfigured, setTurnConfigured] = useState(Boolean(ENV_TURN));
+  /** Autoplay con audio bloccato (iOS): mostra il bottone sul tile. */
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [diagOpen, setDiagOpen] = useState(false);
+  const [diag, setDiag] = useState<PeerDiag[]>([]);
 
   // store displayName in ref for channel track
   const nameRef = useRef(displayName);
@@ -314,6 +387,66 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     }
   }, []);
 
+  /** Prova a togliere il muto; se il browser lo rifiuta (autoplay iOS) resta muto e mostra il bottone. */
+  const attemptUnmute = useCallback((v: HTMLVideoElement) => {
+    if (!v.isConnected) return;
+    v.muted = false;
+    const p = v.play();
+    if (!p) { setAudioBlocked(false); return; }
+    void p.then(() => {
+      const anyMuted = Array.from(remoteVideoRefs.current.values()).some((x) => x.isConnected && x.muted);
+      setAudioBlocked(anyMuted);
+    }).catch(() => {
+      v.muted = true;
+      playWhenAllowed(v);
+      setAudioBlocked(true);
+    });
+  }, []);
+
+  /** Aggancia lo stream remoto: parte muto per mostrare subito i frame, poi tenta l'audio. */
+  const attachRemoteVideo = useCallback((v: HTMLVideoElement, stream: MediaStream) => {
+    if (v.srcObject !== stream) {
+      v.srcObject = stream;
+      v.muted = true;
+      v.dataset.audioTried = '';
+      playWhenAllowed(v);
+      // Tracce remote: al primo sblocco si riprova l'audio.
+      stream.getTracks().forEach((t) => {
+        if (t.kind !== 'audio') return;
+        t.onunmute = () => {
+          v.dataset.audioTried = '1';
+          if (v.isConnected) attemptUnmute(v);
+        };
+        t.onmute = () => {};
+      });
+    }
+    // Il primo tentativo parte solo quando il video è nel DOM (prima isConnected è falso).
+    if (!v.isConnected || v.dataset.audioTried === '1') return;
+    v.dataset.audioTried = '1';
+    attemptUnmute(v);
+  }, [attemptUnmute]);
+
+  /** Gesto utente: play e unmute di tutti i video remoti. */
+  const activateAudio = useCallback(() => {
+    const vids = Array.from(remoteVideoRefs.current.values()).filter((v) => v.isConnected);
+    if (vids.length === 0) { setAudioBlocked(false); return; }
+    let remaining = vids.length;
+    let blocked = false;
+    vids.forEach((v) => {
+      v.muted = false;
+      void v.play().then(() => {
+        remaining -= 1;
+        if (remaining === 0) setAudioBlocked(blocked);
+      }).catch(() => {
+        remaining -= 1;
+        v.muted = true;
+        blocked = true;
+        playWhenAllowed(v);
+        if (remaining === 0) setAudioBlocked(true);
+      });
+    });
+  }, []);
+
   const handleRemoteStream = useCallback((peerId: string, stream: MediaStream) => {
     const peer = peersRef.current.get(peerId);
     if (peer) {
@@ -322,8 +455,8 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       setPeers(Array.from(peersRef.current.values()));
     }
     const v = remoteVideoRefs.current.get(peerId);
-    if (v) { v.srcObject = stream; playWhenAllowed(v); }
-  }, []);
+    if (v) attachRemoteVideo(v, stream);
+  }, [attachRemoteVideo]);
 
   /**
    * Manda un'offerta di rinegoziazione: subito se la connessione è stabile,
@@ -341,6 +474,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       try {
         const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
         await pc.setLocalDescription(offer);
+        peer.localOfferAt = Date.now();
         sendSignal({ type: 'offer', from: selfId, to: peer.id, sdp: offer, name: nameRef.current });
       } catch (e) {
         console.warn('Rinegoziazione delle tracce locali fallita', e);
@@ -369,45 +503,101 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     }
   }, []);
 
+  /**
+   * Watchdog con attesa crescente. Nei primi 25s non fa ICE restart (su rete
+   * mobile il checking può essere lento): riavvia solo su failed o disconnected
+   * prolungato, e solo il lato con id più alto.
+   */
   const scheduleConnectWatchdog = useCallback((peerId: string) => {
     const schedule = () => {
       clearConnectTimer(peerId);
+      const peer = peersRef.current.get(peerId);
+      if (!peer) return;
+      const age = Date.now() - peer.createdAt;
+      const backoff = Math.min(WATCHDOG_MAX_MS, WATCHDOG_BASE_MS * 2 ** Math.min(peer.restarts, 4));
+      const wait = age < ICE_START_GRACE_MS ? Math.min(backoff, ICE_START_GRACE_MS - age + 1000) : backoff;
       const timer = window.setTimeout(async () => {
         connectTimersRef.current.delete(peerId);
-        const peer = peersRef.current.get(peerId);
-        if (!peer) return;
-        const pc = peer.pc;
-        const state = pc.connectionState;
-        if (state === 'closed') return;
-        if (state === 'connected' && pc.signalingState === 'stable') return;
-        // Offerta rimasta senza risposta (anche una rinegoziazione del lato
-        // con id più basso): si torna a `stable` e si rimanda.
+        const p = peersRef.current.get(peerId);
+        if (!p) return;
+        const pc = p.pc;
+        if (pc.connectionState === 'closed') return;
+        if (pc.connectionState === 'connected' && pc.signalingState === 'stable') return;
+        const now = Date.now();
+        // Offerta rimasta senza risposta: si ritira solo se è vecchia, poi si rimanda.
         if (pc.signalingState === 'have-local-offer') {
-          try { await pc.setLocalDescription({ type: 'rollback' } as RTCSessionDescriptionInit); } catch {}
-          // Lo stato può essere cambiato durante l'attesa: lo rileggo.
-          const after = pc.signalingState as RTCSignalingState;
-          if (after === 'stable') renegotiate(peer, Boolean(pc.remoteDescription));
+          if (p.localOfferAt > 0 && now - p.localOfferAt > OFFER_STALE_MS) {
+            try { await pc.setLocalDescription({ type: 'rollback' } as RTCSessionDescriptionInit); } catch {}
+            p.localOfferAt = 0;
+            const after = pc.signalingState as RTCSignalingState;
+            if (after === 'stable' && selfId > peerId) {
+              renegotiate(p, Boolean(pc.remoteDescription) && p.restarts > 0);
+            }
+          }
           schedule();
           return;
         }
-        // Connessione mai partita: solo l'id più alto rimanda l'offerta iniziale.
-        if (selfId > peerId && pc.signalingState === 'stable') {
-          renegotiate(peer, Boolean(pc.remoteDescription));
+        if (pc.signalingState !== 'stable') { schedule(); return; }
+        // Niente restart nel primo periodo, né dal lato con id più basso.
+        if (selfId > peerId && now - p.lastRestartAt >= ICE_START_GRACE_MS) {
+          const stuck = pc.connectionState === 'failed'
+            || pc.connectionState === 'disconnected'
+            || pc.iceConnectionState === 'failed'
+            || pc.iceConnectionState === 'disconnected'
+            // Checking/new fermi oltre il doppio del periodo: la connessione non è
+            // mai partita, si tenta un restart (con attesa crescente).
+            || ((pc.iceConnectionState === 'checking' || pc.iceConnectionState === 'new')
+              && now - p.createdAt > ICE_START_GRACE_MS * 2);
+          if (stuck) {
+            p.restarts += 1;
+            p.lastRestartAt = now;
+            p.localOfferAt = 0;
+            pc.restartIce();
+            renegotiate(p, true);
+          }
         }
         schedule();
-      }, CONNECT_WATCHDOG_MS);
+      }, wait);
       connectTimersRef.current.set(peerId, timer);
     };
     schedule();
   }, [selfId, clearConnectTimer, renegotiate]);
 
-  const createPeerConnection = useCallback((peerId: string, peerName: string) => {
-    const pc = new RTCPeerConnection(RTC_CONFIG);
-    const peer: Peer = { id: peerId, name: peerName, pc, stream: null, state: pc.connectionState };
+  const createPeerConnection = useCallback(async (peerId: string, peerName: string) => {
+    // Configurazione ICE (con TURN a scadenza) scaricata prima di aprire il peer.
+    let cfg = iceConfigRef.current;
+    try {
+      cfg = await fetchIceConfig();
+      iceConfigRef.current = cfg;
+      setTurnConfigured(cfg.turnConfigured);
+    } catch {}
+    const existing = peersRef.current.get(peerId);
+    if (existing) return existing.pc;
+    const pc = new RTCPeerConnection({ iceServers: cfg.iceServers });
+    const now = Date.now();
+    const peer: Peer = {
+      id: peerId,
+      name: peerName,
+      pc,
+      stream: null,
+      state: pc.connectionState,
+      iceState: pc.iceConnectionState,
+      createdAt: now,
+      restarts: 0,
+      lastRestartAt: now,
+      localOfferAt: 0,
+      lastRemoteOfferSdp: null,
+      lastAnswerSdp: null,
+    };
     peersRef.current.set(peerId, peer);
 
     pc.onicecandidate = (e) => {
       if (e.candidate) sendSignal({ type: 'ice', from: selfId, to: peerId, candidate: e.candidate });
+    };
+    pc.oniceconnectionstatechange = () => {
+      const current = peersRef.current.get(peerId);
+      if (!current || current.pc !== pc) return;
+      current.iceState = pc.iceConnectionState;
     };
     pc.ontrack = (e) => {
       // Le tracce rinegoziate dopo un permesso concesso possono arrivare in
@@ -432,6 +622,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       const current = peersRef.current.get(peerId);
       if (!current || current.pc !== pc) return;
       current.state = pc.connectionState;
+      current.iceState = pc.iceConnectionState;
       setPeers(Array.from(peersRef.current.values()));
       if (pc.connectionState === 'connected') {
         clearConnectTimer(peerId);
@@ -440,25 +631,29 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       if (pc.connectionState !== 'failed' && pc.connectionState !== 'disconnected') return;
       // Solo il lato con id più alto rilancia, così le due offerte non si incrociano.
       if (selfId <= peerId) return;
-      // Su `disconnected` si aspetta un attimo: su telefoni e reti mobili torna
-      // spesso da sola. Su `failed` si riparte subito con un ICE restart.
-      const restart = () => {
+      if (pc.signalingState !== 'stable') return;
+      clearConnectTimer(peerId);
+      // Si aspetta la fine del periodo di grazia più il tempo di disconnected:
+      // un ICE restart durante checking/new farebbe ripartire la trattativa da zero.
+      const graceLeft = Math.max(0, ICE_START_GRACE_MS - (Date.now() - current.lastRestartAt));
+      const timer = window.setTimeout(() => {
         connectTimersRef.current.delete(peerId);
         const p = peersRef.current.get(peerId);
         if (!p || p.pc !== pc) return;
-        if (p.pc.connectionState !== 'disconnected' && p.pc.connectionState !== 'failed') return;
-        p.pc.restartIce();
+        if (pc.connectionState !== 'disconnected' && pc.connectionState !== 'failed') return;
+        if (pc.signalingState !== 'stable' || Date.now() - p.lastRestartAt < ICE_START_GRACE_MS) {
+          scheduleConnectWatchdog(peerId);
+          return;
+        }
+        p.restarts += 1;
+        p.lastRestartAt = Date.now();
+        p.localOfferAt = 0;
+        pc.restartIce();
         renegotiate(p, true);
         // Se anche questa offerta si perde, il watchdog riprova.
         scheduleConnectWatchdog(peerId);
-      };
-      if (pc.connectionState === 'failed') {
-        clearConnectTimer(peerId);
-        restart();
-      } else {
-        clearConnectTimer(peerId);
-        connectTimersRef.current.set(peerId, window.setTimeout(restart, DISCONNECT_RESTART_MS));
-      }
+      }, graceLeft + DISCONNECT_RESTART_MS);
+      connectTimersRef.current.set(peerId, timer);
     };
     pc.onconnectionstatechange = onState;
 
@@ -486,12 +681,20 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     if (payload.type === 'offer') {
       let peer = peersRef.current.get(from);
       if (!peer) {
-        createPeerConnection(from, peerName);
-        peer = peersRef.current.get(from)!;
+        await createPeerConnection(from, peerName);
+        peer = peersRef.current.get(from);
+        if (!peer) return;
       } else if (payload.name) {
         peer.name = payload.name;
       }
       const pc = peer.pc;
+      const offerSdp = payload.sdp?.sdp ?? '';
+      // Offerta identica a quella già applicata (la nostra risposta si è persa):
+      // si rimanda l'ultima risposta senza rifare la trattativa.
+      if (offerSdp && peer.lastRemoteOfferSdp === offerSdp && peer.lastAnswerSdp && pc.signalingState === 'stable') {
+        sendSignal({ type: 'answer', from: selfId, to: from, sdp: { type: 'answer', sdp: peer.lastAnswerSdp }, name: nameRef.current });
+        return;
+      }
       // Glare / stato instabile: se ho un'offerta locale in corso, la ritiro
       // prima di applicare l'offerta remota, così setRemoteDescription non fallisce.
       if (pc.signalingState === 'have-local-offer') {
@@ -507,6 +710,9 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
+      peer.lastRemoteOfferSdp = offerSdp || null;
+      peer.lastAnswerSdp = answer.sdp ?? null;
+      peer.localOfferAt = 0;
       sendSignal({ type: 'answer', from: selfId, to: from, sdp: answer, name: nameRef.current });
       setPeers(Array.from(peersRef.current.values()));
     } else if (payload.type === 'answer') {
@@ -516,6 +722,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         if (payload.name) { peer.name = payload.name; }
         if (pc.signalingState === 'have-local-offer') {
           await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          peer.localOfferAt = 0;
           const q = iceQueuesRef.current.get(from) || [];
           for (const c of q) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }
           iceQueuesRef.current.set(from, []);
@@ -630,7 +837,7 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     const channel = supabase.channel(`call:${roomId}`, { config: { presence: { key: selfId } } });
     channelRef.current = channel;
 
-    channel.on('presence', { event: 'sync' }, () => {
+    channel.on('presence', { event: 'sync' }, async () => {
       const state = channel.presenceState() as Record<string, { id?: string; name?: string }[]>;
       const presentIds = new Set(Object.keys(state));
       // remove left
@@ -655,8 +862,12 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
         if (!peersRef.current.has(pid)) {
           // I am the higher id -> I offer
           if (selfId > pid) {
-            createPeerConnection(pid, pname);
-            renegotiate(peersRef.current.get(pid)!);
+            await createPeerConnection(pid, pname);
+            if (channelRef.current !== channel) return;
+            const created = peersRef.current.get(pid);
+            if (created && created.pc.signalingState === 'stable' && !created.pc.localDescription) {
+              renegotiate(created);
+            }
           }
           // else wait for their offer
         } else {
@@ -702,12 +913,9 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
   useEffect(() => {
     peers.forEach((p) => {
       const v = remoteVideoRefs.current.get(p.id);
-      if (v && p.stream) {
-        v.srcObject = p.stream;
-        playWhenAllowed(v);
-      }
+      if (v && p.stream) attachRemoteVideo(v, p.stream);
     });
-  }, [peers]);
+  }, [peers, attachRemoteVideo]);
 
   // misura dell'area video per disporre i riquadri dentro lo spazio
   useEffect(() => {
@@ -723,6 +931,93 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // ICE dal server: scaricati subito, così i peer nascono già con TURN a scadenza.
+  useEffect(() => {
+    let alive = true;
+    void fetchIceConfig().then((cfg) => {
+      if (!alive) return;
+      iceConfigRef.current = cfg;
+      setTurnConfigured(cfg.turnConfigured);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // Diagnostica in stanza: aggiornata ogni secondo mentre il pannello è aperto.
+  useEffect(() => {
+    if (!diagOpen) return;
+    let cancelled = false;
+    const tick = async () => {
+      const rows: PeerDiag[] = [];
+      for (const p of Array.from(peersRef.current.values())) {
+        const pc = p.pc;
+        let pair = '—';
+        let sentAudio = 0;
+        let sentVideo = 0;
+        let recvAudio = 0;
+        let recvVideo = 0;
+        try {
+          const stats = await pc.getStats();
+          const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+          let selectedId: string | null = null;
+          const candidates = new Map<string, Record<string, unknown>>();
+          const pairs: Record<string, unknown>[] = [];
+          stats.forEach((report) => {
+            const s = report as unknown as Record<string, unknown>;
+            const type = String(s.type ?? '');
+            if (type === 'transport' && typeof s.selectedCandidatePairId === 'string') {
+              selectedId = s.selectedCandidatePairId;
+            }
+            if (type === 'candidate-pair') pairs.push(s);
+            if (type === 'local-candidate' || type === 'remote-candidate') {
+              candidates.set(String(s.id ?? ''), s);
+            }
+            const kind = s.kind ?? s.mediaType;
+            if (type === 'outbound-rtp') {
+              if (kind === 'audio') sentAudio += num(s.bytesSent);
+              else if (kind === 'video') sentVideo += num(s.bytesSent);
+            }
+            if (type === 'inbound-rtp') {
+              if (kind === 'audio') recvAudio += num(s.bytesReceived);
+              else if (kind === 'video') recvVideo += num(s.bytesReceived);
+            }
+          });
+          const selected = selectedId
+            ? pairs.find((x) => x.id === selectedId)
+            : pairs.find((x) => x.selected === true || (x.nominated === true && x.state === 'succeeded'));
+          if (selected) {
+            const local = candidates.get(String(selected.localCandidateId ?? ''));
+            const remote = candidates.get(String(selected.remoteCandidateId ?? ''));
+            pair = `${String(local?.candidateType ?? '?')}/${String(remote?.candidateType ?? '?')}`;
+          }
+        } catch {}
+        const v = remoteVideoRefs.current.get(p.id);
+        const tracks = p.stream
+          ? p.stream.getTracks().map((t) => `${t.kind === 'audio' ? 'a' : 'v'}:${t.muted ? 'muto' : 'ok'}`).join(' ')
+          : 'nessuna';
+        rows.push({
+          id: p.id,
+          name: p.name,
+          connection: pc.connectionState,
+          ice: pc.iceConnectionState,
+          signaling: pc.signalingState,
+          pair,
+          sentAudio,
+          sentVideo,
+          recvAudio,
+          recvVideo,
+          tracks,
+          video: v
+            ? `${v.paused ? 'pausa' : 'play'} rs=${v.readyState}${v.muted ? ' muto' : ''}`
+            : 'nessun elemento',
+        });
+      }
+      if (!cancelled) setDiag(rows);
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [diagOpen]);
 
   // mic/cam toggle
   const toggleMic = () => {
@@ -1138,7 +1433,18 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
       {/* top bar */}
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2">
         <div className="min-w-0 truncate text-sm font-semibold">Stanza: {roomId} · {peerList.length + 1} partecipanti</div>
-        <div className="shrink-0 text-xs text-zinc-400">{status}</div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-xs text-zinc-400">{status}</span>
+          <button
+            type="button"
+            onClick={() => setDiagOpen((v) => !v)}
+            aria-label="Diagnostica"
+            aria-pressed={diagOpen}
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${diagOpen ? 'border-[#FF914D] text-[#FF914D]' : 'border-zinc-700 text-zinc-300'}`}
+          >
+            Diag
+          </button>
+        </div>
       </div>
 
       {mediaError && (
@@ -1178,21 +1484,46 @@ export default function VideoCallRoom({ roomId, userId, userEmail, userName = nu
                       ref={(el) => {
                         if (!el) return;
                         remoteVideoRefs.current.set(p.id, el);
-                        if (p.stream && el.srcObject !== p.stream) {
-                          el.srcObject = p.stream;
-                          playWhenAllowed(el);
-                        }
+                        // Muto solo finché non c'è lo stream: non va rimesso a ogni render,
+                        // altrimenti l'unmute riuscito verrebbe annullato.
+                        if (p.stream) attachRemoteVideo(el, p.stream);
+                        else if (!el.srcObject) el.muted = true;
                       }}
                       autoPlay
                       playsInline
                       className="h-full w-full object-cover"
                     />
                     <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs">{p.name}</span>
+                    {audioBlocked && p.stream && (
+                      <button
+                        type="button"
+                        onClick={activateAudio}
+                        className="absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30"
+                      >
+                        Tocca per attivare audio
+                      </button>
+                    )}
                     {!p.stream && (
                       <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 text-xs text-zinc-400">
                         {p.state === 'failed' || p.state === 'disconnected' ? 'Riconnessione…' : 'Connessione…'}
                       </div>
                     )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {diagOpen && (
+              <div className="absolute left-2 top-2 z-20 max-h-[75%] w-[min(92%,420px)] overflow-auto rounded-lg bg-black/80 p-2 font-mono text-[10px] leading-snug text-zinc-100">
+                <div className="mb-1">TURN: {turnConfigured ? 'attivo' : 'assente'}</div>
+                {diag.length === 0 && <div>Nessun peer</div>}
+                {diag.map((d) => (
+                  <div key={d.id} className="mb-1 border-b border-white/10 pb-1 last:border-0">
+                    <div className="font-semibold">{d.name}</div>
+                    <div>conn {d.connection} · ice {d.ice} · sig {d.signaling}</div>
+                    <div>coppia {d.pair}</div>
+                    <div>tx a {fmtBytes(d.sentAudio)} v {fmtBytes(d.sentVideo)} · rx a {fmtBytes(d.recvAudio)} v {fmtBytes(d.recvVideo)}</div>
+                    <div>traccia {d.tracks} · video {d.video}</div>
                   </div>
                 ))}
               </div>
