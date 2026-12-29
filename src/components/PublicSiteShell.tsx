@@ -253,7 +253,7 @@ export default function PublicSiteShell({ children }: { children: ReactNode }) {
           </div>
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} Under The Tower Factory
+              © {new Date().getFullYear()} Under The Tower Factory · P. IVA 97867420156
             </span>
             <div>
               <Link href="/privacy">Privacy</Link>
