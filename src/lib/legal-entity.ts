@@ -18,7 +18,7 @@ export const LEGAL_ENTITY = {
   email: "ass.uttf@gmail.com",
   pec: "",
   taxCode: "",
-  vat: "",
+  vat: "97867420156",
   runts: "",
   legalRep: "",
   siteUrl: "https://uttf.vercel.app",
